@@ -2,17 +2,31 @@ import { useState, useEffect, useRef } from 'react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Field, inputCls } from '../../components/ui/Modal';
-import { Avatar } from '../../components/ui/Avatar';
 import ImageUpload from '../../components/ui/ImageUpload';
 import { useAuth } from '../../context/AuthContext';
 import { userApi, errMsg } from '../../services/api';
-import { Save, X, Camera, Trash2, RefreshCw, CheckCircle2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Save, X, CheckCircle2, ArrowRight, FileText, Upload, Trash2, Sparkles } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export default function PersonalDetails() {
   const { user, refresh } = useAuth();
   const nav = useNavigate();
-  const fileInputRef = useRef(null);
+  const [searchParams] = useSearchParams();
+  const isOnboarding = searchParams.get('onboarding') === '1';
+  const resumeInputRef = useRef(null);
+
+  const dashboardHome =
+    user?.role === 'leader'
+      ? '/dashboard/leader'
+      : user?.role === 'organizer'
+      ? '/dashboard/organizer'
+      : user?.role === 'entity_admin'
+      ? '/dashboard/entity-admin'
+      : user?.role === 'admin' || user?.role === 'super_admin'
+      ? '/dashboard/admin'
+      : '/dashboard/member';
+
+  const category = user?.entityCategory || 'institute';
 
   const [form, setForm] = useState({
     name: '',
@@ -31,118 +45,97 @@ export default function PersonalDetails() {
     portfolio: '',
     website: '',
     resumeUrl: '',
+    resumeOriginalName: '',
     skills: '',
+    interests: '',
+    // Category-specific entityProfile fields
+    department: '',
+    academicYear: '2025-26',
+    studyYear: '3rd Year',
+    division: '',
+    studentId: '',
+    designation: '',
+    workExperience: '',
+    functionalArea: '',
   });
 
   const [busy, setBusy] = useState(false);
-  const [photoUploading, setPhotoUploading] = useState(false);
-  const [photoProgress, setPhotoProgress] = useState(0);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [resumeBusy, setResumeBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   useEffect(() => {
     const u = user || {};
+    const ep = u.entityProfile || {};
     setForm({
       name: u.name || '',
       profilePicture: u.profilePicture || u.avatar || '',
       avatar: u.avatar || u.profilePicture || '',
       bio: u.bio || '',
       about: u.about || '',
-      college: u.college || '',
-      course: u.course || u.branch || '',
-      branch: u.branch || u.course || '',
-      year: u.year || '',
-      phone: u.phone || '',
+      college: u.college || u.entityName || '',
+      course: ep.course || u.course || '',
+      branch: ep.department || u.branch || '',
+      year: ep.studyYear || u.year || '',
+      phone: u.phone || u.mobile || '',
       location: u.location || '',
       github: u.github || '',
       linkedin: u.linkedin || '',
       portfolio: u.portfolio || '',
       website: u.website || '',
       resumeUrl: u.resumeUrl || '',
+      resumeOriginalName: u.resumeOriginalName || '',
       skills: Array.isArray(u.skills) ? u.skills.map((s) => s.name).join(', ') : '',
+      interests: Array.isArray(u.interests) ? u.interests.join(', ') : '',
+      department: ep.department || u.branch || '',
+      academicYear: ep.academicYear || '2025-26',
+      studyYear: ep.studyYear || u.year || '3rd Year',
+      division: ep.division || '',
+      studentId: ep.studentId || '',
+      designation: ep.designation || '',
+      workExperience: ep.workExperience || '',
+      functionalArea: ep.functionalArea || ep.department || '',
     });
   }, [user]);
 
-  // Handle Photo File Selection & Immediate Authenticated Upload
-  const handlePhotoSelect = async (e) => {
+  const handleResumeUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Reset input value so same file can be re-selected if desired
     e.target.value = '';
-
-    // Validate type
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      setErr('Invalid file format. Please select a JPG, JPEG, PNG, or WEBP image.');
-      return;
-    }
-
-    // Validate size (5MB max)
-    const MAX_SIZE = 5 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
-      setErr(`Photo file size (${(file.size / 1024 / 1024).toFixed(1)} MB) exceeds 5 MB limit. Please select a smaller image.`);
-      return;
-    }
-
-    // Show temporary local preview
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
+    if (!file) return;
     setErr('');
-    setPhotoUploading(true);
-    setPhotoProgress(10);
-
+    setResumeBusy(true);
     try {
-      const formData = new FormData();
-      formData.append('photo', file);
-
-      const res = await userApi.uploadProfilePhoto(formData, (progressEvent) => {
-        if (progressEvent.total) {
-          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          setPhotoProgress(Math.min(95, percent));
-        }
-      });
-
-      setPhotoProgress(100);
+      const fd = new FormData();
+      fd.append('resume', file);
+      const res = await userApi.uploadResume(fd);
       setForm((prev) => ({
         ...prev,
-        profilePicture: res.photoUrl,
-        avatar: res.photoUrl,
+        resumeUrl: res.resumeUrl || res.url || prev.resumeUrl,
+        resumeOriginalName: res.originalName || file.name,
       }));
-      setPreviewUrl('');
       await refresh();
-      setMsg('Profile photo updated successfully!');
+      setMsg('Resume PDF uploaded successfully!');
       setTimeout(() => setMsg(''), 3000);
     } catch (ex) {
-      setPreviewUrl('');
       setErr(errMsg(ex));
     } finally {
-      setPhotoUploading(false);
-      setPhotoProgress(0);
+      setResumeBusy(false);
     }
   };
 
-  // Handle Photo Removal
-  const handleRemovePhoto = async () => {
-    if (!window.confirm('Are you sure you want to remove your profile photo?')) return;
-    setPhotoUploading(true);
+  const handleRemoveResume = async () => {
+    setResumeBusy(true);
     setErr('');
     try {
-      await userApi.deleteProfilePhoto();
-      setPreviewUrl('');
-      setForm((prev) => ({
-        ...prev,
-        profilePicture: '',
-        avatar: '',
-      }));
+      await userApi.deleteResume();
+      setForm((prev) => ({ ...prev, resumeUrl: '', resumeOriginalName: '' }));
       await refresh();
-      setMsg('Profile photo removed successfully.');
-      setTimeout(() => setMsg(''), 3000);
+      setMsg('Resume removed.');
+      setTimeout(() => setMsg(''), 2500);
     } catch (ex) {
       setErr(errMsg(ex));
     } finally {
-      setPhotoUploading(false);
+      setResumeBusy(false);
     }
   };
 
@@ -163,6 +156,15 @@ export default function PersonalDetails() {
               return existing || { name, level: 5, badge: 'Bronze' };
             })
         : [];
+      const interestsArr = form.interests
+        ? String(form.interests)
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+
+      const dept = form.department || form.functionalArea || form.branch;
+
       const payload = {
         name: form.name,
         profilePicture: form.profilePicture,
@@ -171,20 +173,37 @@ export default function PersonalDetails() {
         about: form.about,
         college: form.college,
         course: form.course,
-        branch: form.branch || form.course,
-        year: form.year,
+        branch: dept,
+        year: form.studyYear || form.year,
         phone: form.phone,
+        mobile: form.phone,
         location: form.location,
         github: form.github,
         linkedin: form.linkedin,
         portfolio: form.portfolio,
         website: form.website,
-        resumeUrl: form.resumeUrl,
         skills: skillsArr,
+        interests: interestsArr,
+        entityProfile: {
+          department: dept,
+          course: form.course,
+          academicYear: form.academicYear,
+          studyYear: form.studyYear,
+          division: form.division,
+          studentId: form.studentId,
+          designation: form.designation,
+          workExperience: form.workExperience,
+          functionalArea: form.functionalArea || dept,
+        },
       };
       await userApi.updateProfile(payload);
       await refresh();
-      setMsg('Profile details saved successfully.');
+
+      if (isOnboarding) {
+        nav(dashboardHome, { replace: true });
+        return;
+      }
+      setMsg('Personal information saved successfully.');
       setTimeout(() => setMsg(''), 2500);
     } catch (ex) {
       setErr(errMsg(ex));
@@ -193,21 +212,42 @@ export default function PersonalDetails() {
     }
   };
 
-  const activePhoto = previewUrl || form.profilePicture || form.avatar;
-  const hasPhoto = Boolean(form.profilePicture || form.avatar);
-
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[24px] font-extrabold">Personal Details</h1>
-          <p className="text-[13px] text-[var(--text-secondary)]">Manage your profile photo, skills, and personal information.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => nav(-1)}>
-            <X className="w-4 h-4" /> Cancel
+      {isOnboarding && (
+        <div className="p-5 rounded-[22px] bg-gradient-to-r from-[#6C63FF]/12 via-blue-500/10 to-emerald-500/10 border border-[#6C63FF]/25 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6C63FF]">
+              <Sparkles className="w-3.5 h-3.5" /> Step 2 of 2 • Account Created
+              {user?.entityName ? ` • ${user.entityName}` : ''}
+            </div>
+            <h2 className="text-[18px] sm:text-[20px] font-extrabold">
+              Complete Your Personal Information
+            </h2>
+            <p className="text-[12.5px] text-[var(--text-secondary)]">
+              Add your photo, {category} profile details, skills, and links so TeamMatch AI can match you with the best teammates.
+            </p>
+          </div>
+          <Button type="button" variant="ghost" onClick={() => nav(dashboardHome, { replace: true })}>
+            Skip for Now <ArrowRight className="w-4 h-4" />
           </Button>
         </div>
+      )}
+
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[24px] font-extrabold">Personal Information</h1>
+          <p className="text-[13px] text-[var(--text-secondary)]">
+            Manage your profile photo, personal contact info, {category} details, and skills.
+          </p>
+        </div>
+        {!isOnboarding && (
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => nav(-1)}>
+              <X className="w-4 h-4" /> Cancel
+            </Button>
+          </div>
+        )}
       </div>
 
       {msg && (
@@ -220,11 +260,11 @@ export default function PersonalDetails() {
 
       <Card className="p-6">
         <form onSubmit={save} className="space-y-6">
-          {/* Enhanced Profile Photo Section */}
+          {/* Optional Profile Photo Upload */}
           <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 space-y-3">
             <ImageUpload
-              label="Profile Photo"
-              hint="Upload a photo from your device (JPG, PNG, or WEBP, max 5 MB) with drag & drop support."
+              label="Profile Photo (Optional)"
+              hint="Upload JPG, PNG, or WEBP up to 5 MB. Leave empty if you prefer no photo."
               aspectRatio="avatar"
               value={form.profilePicture || form.avatar}
               onChange={(url) => {
@@ -253,33 +293,107 @@ export default function PersonalDetails() {
             />
           </div>
 
+          {/* Core Personal Details */}
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Full Name *">
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} required />
             </Field>
-            <Field label="Email">
+            <Field label="Personal Email">
               <input value={user?.email || ''} disabled className={inputCls + ' opacity-70'} />
             </Field>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            <Field label="Phone">
-              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} placeholder="+91..." />
+            <Field label="Mobile Number">
+              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} placeholder="+91 9876543210" />
             </Field>
             <Field label="Location">
               <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputCls} placeholder="City, State" />
             </Field>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-3">
-            <Field label="College / University">
-              <input value={form.college} onChange={(e) => setForm({ ...form, college: e.target.value })} className={inputCls} />
+          {/* Category-Specific Workspace Information */}
+          {category === 'institute' && (
+            <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/40 space-y-3.5">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-blue-600">
+                Institute Academic Information
+              </div>
+              <div className="grid sm:grid-cols-3 gap-3">
+                <Field label="College / Institute">
+                  <input value={form.college} onChange={(e) => setForm({ ...form, college: e.target.value })} className={inputCls} />
+                </Field>
+                <Field label="Department / Branch">
+                  <input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value, branch: e.target.value })} className={inputCls} placeholder="e.g. Computer Engineering" />
+                </Field>
+                <Field label="Course / Degree">
+                  <input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className={inputCls} placeholder="e.g. B.Tech / MCA" />
+                </Field>
+              </div>
+              <div className="grid sm:grid-cols-4 gap-3">
+                <Field label="Academic Year">
+                  <input value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })} className={inputCls} placeholder="2025-26" />
+                </Field>
+                <Field label="Study Year">
+                  <select value={form.studyYear} onChange={(e) => setForm({ ...form, studyYear: e.target.value, year: e.target.value })} className={inputCls}>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="Final Year">Final Year</option>
+                    <option value="Postgraduate">Postgraduate</option>
+                  </select>
+                </Field>
+                <Field label="Division">
+                  <input value={form.division} onChange={(e) => setForm({ ...form, division: e.target.value })} className={inputCls} placeholder="e.g. A / B" />
+                </Field>
+                <Field label="Student ID / PRN">
+                  <input value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value })} className={inputCls} placeholder="e.g. PRN-20230104" />
+                </Field>
+              </div>
+            </div>
+          )}
+
+          {category === 'company' && (
+            <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/40 space-y-3.5">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-600">
+                Corporate Role &amp; Experience
+              </div>
+              <div className="grid sm:grid-cols-3 gap-3">
+                <Field label="Department">
+                  <input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value, branch: e.target.value })} className={inputCls} placeholder="e.g. Platform Engineering" />
+                </Field>
+                <Field label="Designation">
+                  <input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className={inputCls} placeholder="e.g. Software Engineer II" />
+                </Field>
+                <Field label="Work Experience">
+                  <input value={form.workExperience} onChange={(e) => setForm({ ...form, workExperience: e.target.value })} className={inputCls} placeholder="e.g. 3 Years" />
+                </Field>
+              </div>
+            </div>
+          )}
+
+          {category === 'organization' && (
+            <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/40 space-y-3.5">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-violet-600">
+                Organization Profile
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Field label="Department / Functional Area">
+                  <input value={form.functionalArea || form.department} onChange={(e) => setForm({ ...form, functionalArea: e.target.value, department: e.target.value, branch: e.target.value })} className={inputCls} placeholder="e.g. Open Source / Events" />
+                </Field>
+                <Field label="Role / Designation">
+                  <input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className={inputCls} placeholder="e.g. Core Contributor / Volunteer" />
+                </Field>
+              </div>
+            </div>
+          )}
+
+          {/* Skills, Interests & Bio */}
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Skills" hint="Comma separated, e.g. react, node, python">
+              <input value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} className={inputCls} placeholder="React, Node, Python, UI/UX" />
             </Field>
-            <Field label="Course / Branch">
-              <input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value, branch: e.target.value })} className={inputCls} placeholder="B.Tech, CSE, etc." />
-            </Field>
-            <Field label="Year">
-              <input value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} className={inputCls} placeholder="e.g. 3rd Year" />
+            <Field label="Interests" hint="Comma separated domains or tracks">
+              <input value={form.interests} onChange={(e) => setForm({ ...form, interests: e.target.value })} className={inputCls} placeholder="AI Agents, FinTech, Climate Tech" />
             </Field>
           </div>
 
@@ -288,9 +402,10 @@ export default function PersonalDetails() {
           </Field>
 
           <Field label="About">
-            <textarea value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} rows={4} className={inputCls} placeholder="More details about you..." />
+            <textarea value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} rows={3} className={inputCls} placeholder="Projects, hackathons, or strengths you bring to a team..." />
           </Field>
 
+          {/* Links */}
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="GitHub URL">
               <input value={form.github} onChange={(e) => setForm({ ...form, github: e.target.value })} className={inputCls} placeholder="https://github.com/..." />
@@ -309,22 +424,54 @@ export default function PersonalDetails() {
             </Field>
           </div>
 
-          <Field label="Resume URL">
-            <input value={form.resumeUrl} onChange={(e) => setForm({ ...form, resumeUrl: e.target.value })} className={inputCls} placeholder="Link to your resume" />
-          </Field>
+          {/* Resume PDF Upload */}
+          <div className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#6C63FF]/10 text-[#6C63FF] flex items-center justify-center shrink-0">
+                <FileText className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-[13px] font-bold">Resume PDF (Optional)</div>
+                <div className="text-[11.5px] text-[var(--text-secondary)]">
+                  {form.resumeUrl ? `Uploaded: ${form.resumeOriginalName || 'Resume.pdf'}` : 'Upload your PDF resume directly from your device (max 5 MB).'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <input ref={resumeInputRef} type="file" accept=".pdf,application/pdf" className="hidden" onChange={handleResumeUpload} />
+              <Button type="button" variant="ghost" disabled={resumeBusy} onClick={() => resumeInputRef.current?.click()}>
+                <Upload className="w-4 h-4" /> {resumeBusy ? 'Uploading...' : form.resumeUrl ? 'Replace PDF' : 'Upload PDF'}
+              </Button>
+              {form.resumeUrl && (
+                <Button type="button" variant="ghost" disabled={resumeBusy} onClick={handleRemoveResume} className="text-red-500">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          </div>
 
-          <Field label="Skills" hint="Comma separated, e.g. react, node, python">
-            <input value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} className={inputCls} />
-          </Field>
-
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => nav(-1)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="gradient" disabled={busy}>
-              <Save className="w-4 h-4" />
-              {busy ? 'Saving...' : 'Save All Changes'}
-            </Button>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            {isOnboarding ? (
+              <>
+                <Button type="button" variant="ghost" onClick={() => nav(dashboardHome, { replace: true })}>
+                  Skip for Now
+                </Button>
+                <Button type="submit" variant="gradient" disabled={busy}>
+                  <Save className="w-4 h-4" />
+                  {busy ? 'Saving...' : 'Save & Go to Dashboard'}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" variant="ghost" onClick={() => nav(-1)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="gradient" disabled={busy}>
+                  <Save className="w-4 h-4" />
+                  {busy ? 'Saving...' : 'Save All Changes'}
+                </Button>
+              </>
+            )}
           </div>
         </form>
       </Card>

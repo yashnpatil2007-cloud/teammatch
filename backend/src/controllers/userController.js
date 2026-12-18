@@ -121,6 +121,7 @@ const updateProfile = asyncHandler(async (req, res) => {
     avatar,
     profilePicture,
     phone,
+    mobile,
     college,
     course,
     year,
@@ -131,6 +132,7 @@ const updateProfile = asyncHandler(async (req, res) => {
     portfolio,
     website,
     resumeUrl,
+    entityProfile,
   } = req.body;
   if (name !== undefined && String(name).trim()) user.name = String(name).trim();
   if (skills !== undefined && Array.isArray(skills)) {
@@ -155,11 +157,33 @@ const updateProfile = asyncHandler(async (req, res) => {
   if (about !== undefined) user.about = String(about).trim();
   if (avatar !== undefined) user.avatar = String(avatar).trim();
   if (profilePicture !== undefined) user.profilePicture = String(profilePicture).trim();
-  if (phone !== undefined) user.phone = String(phone).trim();
+  if (phone !== undefined || mobile !== undefined) {
+    const cleanPhone = String(phone !== undefined ? phone : mobile).trim();
+    user.phone = cleanPhone;
+    user.mobile = cleanPhone;
+  }
   if (college !== undefined) user.college = String(college).trim();
   if (course !== undefined) user.course = String(course).trim();
   if (year !== undefined) user.year = String(year).trim();
   if (branch !== undefined) user.branch = String(branch).trim();
+  if (entityProfile && typeof entityProfile === 'object') {
+    const prevEp = user.entityProfile || {};
+    user.entityProfile = {
+      ...prevEp,
+      department: entityProfile.department !== undefined ? String(entityProfile.department).trim() : (prevEp.department || ''),
+      course: entityProfile.course !== undefined ? String(entityProfile.course).trim() : (prevEp.course || ''),
+      academicYear: entityProfile.academicYear !== undefined ? String(entityProfile.academicYear).trim() : (prevEp.academicYear || ''),
+      studyYear: entityProfile.studyYear !== undefined ? String(entityProfile.studyYear).trim() : (prevEp.studyYear || ''),
+      division: entityProfile.division !== undefined ? String(entityProfile.division).trim() : (prevEp.division || ''),
+      studentId: entityProfile.studentId !== undefined ? String(entityProfile.studentId).trim() : (prevEp.studentId || ''),
+      designation: entityProfile.designation !== undefined ? String(entityProfile.designation).trim() : (prevEp.designation || ''),
+      workExperience: entityProfile.workExperience !== undefined ? String(entityProfile.workExperience).trim() : (prevEp.workExperience || ''),
+      functionalArea: entityProfile.functionalArea !== undefined ? String(entityProfile.functionalArea).trim() : (prevEp.functionalArea || ''),
+    };
+    if (entityProfile.department !== undefined && !branch) user.branch = user.entityProfile.department;
+    if (entityProfile.course !== undefined && !course) user.course = user.entityProfile.course;
+    if (entityProfile.studyYear !== undefined && !year) user.year = user.entityProfile.studyYear;
+  }
   if (location !== undefined) user.location = String(location).trim();
   if (interests !== undefined) {
     user.interests = Array.isArray(interests)

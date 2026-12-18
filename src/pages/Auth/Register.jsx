@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useEntity } from '../../context/EntityContext';
 import { authApi, errMsg, healthApi, resolveFileUrl } from '../../services/api';
 import BrandLogo from '../../components/ui/BrandLogo';
-import ImageUpload from '../../components/ui/ImageUpload';
 import {
   UsersRound,
   Sparkles,
@@ -217,27 +216,15 @@ export default function Register() {
       const res = await register({
         name: form.name.trim(),
         email: form.email.trim(),
-        mobile: form.mobile.trim(),
         password: form.password,
         confirmPassword: form.confirmPassword,
         role: form.role,
         entityId: entity._id,
-        avatar: form.avatar || '',
+        avatar: '',
         officialEmail: form.officialEmail.trim() || '',
         officialEmailVerificationToken: otpToken || '',
-        github: form.github.trim(),
-        skills: parsedSkills,
-        interests: parsedInterests,
         entityProfile: {
-          department: form.department.trim(),
-          course: form.course.trim(),
-          academicYear: form.academicYear.trim(),
-          studyYear: form.studyYear.trim(),
-          division: form.division.trim(),
           studentId: form.studentId.trim(),
-          designation: form.designation.trim(),
-          workExperience: form.workExperience.trim(),
-          functionalArea: form.functionalArea.trim(),
         },
       });
 
@@ -246,8 +233,7 @@ export default function Register() {
         return;
       }
 
-      const dest = res.role === 'leader' ? '/dashboard/leader' : '/dashboard/member';
-      nav(dest);
+      nav('/dashboard/profile?onboarding=1');
     } catch (e) {
       setErr(errMsg(e));
     }
@@ -357,7 +343,7 @@ export default function Register() {
               Create Your Account
             </h1>
             <p className="text-[13px] text-[var(--text-secondary)]">
-              Register for <strong>{entity.name}</strong> workspace
+              Step 1 of 2 • Choose your role and credentials for <strong>{entity.name}</strong>. Next, you&apos;ll complete your Personal Information.
             </p>
           </div>
 
@@ -385,23 +371,11 @@ export default function Register() {
             ))}
           </div>
 
-          {/* Common Fields */}
+          {/* Account Credentials */}
           <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3.5">
             <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
-              Personal Details
+              Account Setup
             </div>
-            <ImageUpload
-              aspectRatio="avatar"
-              label="Profile Photo (Optional)"
-              hint="Upload JPG, PNG, or WEBP up to 5 MB. Leave empty if you prefer no photo."
-              value={form.avatar}
-              onChange={(url) => setForm((prev) => ({ ...prev, avatar: url }))}
-              onUpload={async (file, onProgress) => {
-                const res = await authApi.uploadRegisterPhoto(file, onProgress);
-                return res.avatar || res.url;
-              }}
-              onRemove={() => setForm((prev) => ({ ...prev, avatar: '' }))}
-            />
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11.5px] font-semibold">Full Name *</label>
@@ -426,17 +400,7 @@ export default function Register() {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-[11.5px] font-semibold">Mobile Number</label>
-                <input
-                  type="tel"
-                  placeholder="+91 9876543210"
-                  value={form.mobile}
-                  onChange={setField('mobile')}
-                  className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                />
-              </div>
+            <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11.5px] font-semibold">Password *</label>
                 <input
@@ -460,178 +424,20 @@ export default function Register() {
                 />
               </div>
             </div>
-          </div>
 
-          {/* Category-Specific Fields */}
-          {category === 'institute' && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3.5">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-blue-600">
-                Institute Academic Details
-              </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11.5px] font-semibold">Department / Branch</label>
-                  <input
-                    placeholder="e.g. Computer Engineering"
-                    value={form.department}
-                    onChange={setField('department')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Course / Degree</label>
-                  <input
-                    placeholder="e.g. B.Tech / MCA"
-                    value={form.course}
-                    onChange={setField('course')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-              </div>
-              <div className="grid sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="text-[11.5px] font-semibold">Academic Year</label>
-                  <input
-                    placeholder="2025-26"
-                    value={form.academicYear}
-                    onChange={setField('academicYear')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Current Study Year</label>
-                  <select
-                    value={form.studyYear}
-                    onChange={setField('studyYear')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  >
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="Final Year">Final Year</option>
-                    <option value="Postgraduate">Postgraduate</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Division</label>
-                  <input
-                    placeholder="e.g. A / B"
-                    value={form.division}
-                    onChange={setField('division')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-              </div>
+            {category === 'institute' && entity.studentIdRequired && (
               <div>
-                <label className="text-[11.5px] font-semibold">
-                  Student ID / PRN {entity.studentIdRequired ? '*' : '(Optional)'}
-                </label>
+                <label className="text-[11.5px] font-semibold">Student ID / PRN *</label>
                 <input
-                  required={!!entity.studentIdRequired}
+                  required
                   placeholder="e.g. PRN-20230104"
                   value={form.studentId}
                   onChange={setField('studentId')}
                   className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
                 />
               </div>
-            </div>
-          )}
-
-          {category === 'company' && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3.5">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-600">
-                Corporate Role &amp; Expertise
-              </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11.5px] font-semibold">Department</label>
-                  <input
-                    placeholder="e.g. Platform Engineering / R&D"
-                    value={form.department}
-                    onChange={setField('department')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Designation</label>
-                  <input
-                    placeholder="e.g. Software Engineer II"
-                    value={form.designation}
-                    onChange={setField('designation')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11.5px] font-semibold">Work Experience</label>
-                  <input
-                    placeholder="e.g. 3 Years"
-                    value={form.workExperience}
-                    onChange={setField('workExperience')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Primary Skills (comma-separated)</label>
-                  <input
-                    placeholder="React, Node, AWS, Python"
-                    value={form.skillsText}
-                    onChange={setField('skillsText')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {category === 'organization' && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3.5">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-violet-600">
-                Organization Profile &amp; Interests
-              </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11.5px] font-semibold">Department / Functional Area</label>
-                  <input
-                    placeholder="e.g. Open Source / Events"
-                    value={form.functionalArea || form.department}
-                    onChange={(e) => setForm({ ...form, functionalArea: e.target.value, department: e.target.value })}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Role / Designation</label>
-                  <input
-                    placeholder="e.g. Core Contributor / Volunteer"
-                    value={form.designation}
-                    onChange={setField('designation')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11.5px] font-semibold">Skills (comma-separated)</label>
-                  <input
-                    placeholder="UI/UX, Python, Marketing"
-                    value={form.skillsText}
-                    onChange={setField('skillsText')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11.5px] font-semibold">Interests (comma-separated)</label>
-                  <input
-                    placeholder="Climate Tech, AI Safety, EdTech"
-                    value={form.interestsText}
-                    onChange={setField('interestsText')}
-                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Optional Official Email + OTP Verification */}
           <div className="p-4 sm:p-5 rounded-2xl bg-[#6C63FF]/5 border border-[#6C63FF]/25 space-y-3">
@@ -738,7 +544,7 @@ export default function Register() {
               </>
             ) : (
               <>
-                Create Account <ArrowRight className="w-4 h-4" />
+                Create Account &amp; Continue <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
