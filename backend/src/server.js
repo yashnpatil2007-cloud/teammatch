@@ -27,7 +27,14 @@ const configuredOrigins = (process.env.FRONTEND_URL || '')
 
 const allowedOrigins = configuredOrigins.length > 0
   ? configuredOrigins
-  : (process.env.NODE_ENV === 'production' ? ['https://teammatch-app.netlify.app', 'https://teammatch.netlify.app'] : defaultDevOrigins);
+  : (process.env.NODE_ENV === 'production'
+      ? [
+          'https://teammatch-app.netlify.app',
+          'https://teammatch.netlify.app',
+          'https://teammatch.vercel.app',
+          'https://teammatch-app.vercel.app',
+        ]
+      : defaultDevOrigins);
 
 app.use(
   helmet({
@@ -39,7 +46,11 @@ app.use(
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
-      const isAllowed = allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+      const isTeamMatchVercel = /^https:\/\/teammatch(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+      const isAllowed =
+        allowedOrigins.includes(origin) ||
+        isTeamMatchVercel ||
+        (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
       if (isAllowed) return callback(null, true);
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
