@@ -2,6 +2,7 @@ const { db, save, uid, now } = require('../data/store');
 const { asyncHandler } = require('../utils/generateToken');
 const { createNotification } = require('../utils/notify');
 const { isAssignedOrganizer } = require('./competitionController');
+const { isSuperAdmin } = require('../middleware/tenant');
 
 const findTeam = (id) => db.teams.find((t) => t._id === id);
 const findUser = (id) => db.users.find((u) => u._id === id);
@@ -9,11 +10,14 @@ const findProblem = (id) => db.problems.find((p) => p._id === id);
 
 /**
  * Verifies if user has permission to access team workspace.
- * Active team members/leaders, Admins, and Organizers assigned to the team's competition can view.
+ * Active team members/leaders, Super Admins, Entity Admins of the same entity,
+ * and Organizers assigned to the team's competition (within same entity) can view.
  */
 const verifyTeamAccess = (team, user) => {
   if (!team || !user) return false;
-  if (user.role === 'admin') return true;
+  if (isSuperAdmin(user)) return true;
+  if (String(team.entityId || '') !== String(user.entityId || '')) return false;
+  if (user.role === 'entity_admin') return true;
   if (user.role === 'organizer') {
     const prob = findProblem(team.problem);
     const compId = team.competitionId || prob?.competitionId;
@@ -31,7 +35,8 @@ const verifyTeamAccess = (team, user) => {
  */
 const verifyTeamMember = (team, user) => {
   if (!team || !user) return false;
-  if (user.role === 'admin' || user.role === 'organizer') return false;
+  if (isSuperAdmin(user) || user.role === 'organizer' || user.role === 'entity_admin') return false;
+  if (String(team.entityId || '') !== String(user.entityId || '')) return false;
   const userId = String(user._id);
   const leaderId = String(team.leader?._id || team.leader);
   if (userId === leaderId) return true;
@@ -166,6 +171,7 @@ const createTask = asyncHandler(async (req, res) => {
 
   const newTask = {
     _id: 'tsk-' + uid().slice(0, 8),
+    entityId: team.entityId || req.user.entityId || '',
     team: team._id,
     title: String(title).trim(),
     description: description ? String(description).trim() : '',
@@ -278,6 +284,9 @@ const updateTask = asyncHandler(async (req, res) => {
 const deleteTask = asyncHandler(async (req, res) => {
   const team = findTeam(req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!verifyTeamAccess(team, req.user)) {
+    return res.status(403).json({ message: 'Access denied: cross-entity or unauthorized team' });
+  }
 
   db.tasks = db.tasks || [];
   const idx = db.tasks.findIndex((t) => t._id === req.params.taskId && t.team === team._id);
@@ -452,6 +461,7 @@ const postMessage = asyncHandler(async (req, res) => {
 
   const newMsg = {
     _id: 'msg-' + uid().slice(0, 8),
+    entityId: team.entityId || req.user.entityId || '',
     team: team._id,
     sender: req.user._id,
     senderName: req.user.name,

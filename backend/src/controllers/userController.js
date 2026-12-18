@@ -8,6 +8,7 @@ const { publicUser } = require('../middleware/auth');
 const { CERTIFICATES_DIR, RESUMES_DIR, AVATARS_DIR } = require('../middleware/upload');
 const { storageService } = require('../services/storageService');
 const { recordAudit } = require('../utils/audit');
+const { isSuperAdmin, getScopedEntityId, checkEntityAccess } = require('../middleware/tenant');
 
 const badgeFor = (score) => {
   if (score >= 90) return 'Platinum';
@@ -34,7 +35,17 @@ const directorySummaryUser = (u) => ({
 
 const getLeaderboard = asyncHandler(async (req, res) => {
   const metric = req.query.metric || 'reliability';
-  const list = [...db.users].filter((u) => u.role !== 'admin' && (u.accountStatus || 'active') === 'active');
+  const scopedEntityId = req.user ? getScopedEntityId(req) : (req.query.entityId || null);
+  let list = [...db.users].filter(
+    (u) =>
+      !isSuperAdmin(u) &&
+      u.role !== 'entity_admin' &&
+      (u.accountStatus || 'active') === 'active' &&
+      (u.registrationApprovalStatus || 'approved') === 'approved'
+  );
+  if (scopedEntityId) {
+    list = list.filter((u) => String(u.entityId || '') === String(scopedEntityId));
+  }
   if (metric === 'rating') list.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
   else list.sort((a, b) => (b.reliabilityScore || 0) - (a.reliabilityScore || 0));
   res.json(list.map(directorySummaryUser).slice(0, 50));
@@ -43,27 +54,40 @@ const getLeaderboard = asyncHandler(async (req, res) => {
 const listUsers = asyncHandler(async (req, res) => {
   const { role, q } = req.query;
   let list = [...db.users];
+  const scopedEntityId = getScopedEntityId(req);
+  if (scopedEntityId) {
+    list = list.filter((u) => String(u.entityId || '') === String(scopedEntityId));
+  }
   if (role) list = list.filter((u) => u.role === role);
   if (q) {
     const term = String(q).toLowerCase();
     list = list.filter((u) => {
-      if (req.user.role === 'admin') {
+      if (isSuperAdmin(req.user) || req.user.role === 'entity_admin') {
         return u.name.toLowerCase().includes(term) || (u.email || '').toLowerCase().includes(term);
       }
       return u.name.toLowerCase().includes(term);
     });
   }
-  if (req.user.role === 'admin') {
+  if (isSuperAdmin(req.user)) {
     return res.json(publicList(list));
   }
-  res.json(list.filter((u) => (u.accountStatus || 'active') === 'active').map(directorySummaryUser));
+  res.json(
+    list
+      .filter(
+        (u) =>
+          (u.accountStatus || 'active') === 'active' &&
+          (u.registrationApprovalStatus || 'approved') === 'approved'
+      )
+      .map(directorySummaryUser)
+  );
 });
 
 const getProfile = asyncHandler(async (req, res) => {
   const user = db.users.find((u) => u._id === req.params.id);
   if (!user) return res.status(404).json({ message: 'User not found' });
+  if (!checkEntityAccess(req, res, user, 'user profile')) return;
   const reviews = db.reviews.filter((r) => r.reviewee === user._id);
-  const canViewFull = req.user.role === 'admin' || req.user._id === user._id;
+  const canViewFull = isSuperAdmin(req.user) || req.user.role === 'entity_admin' || req.user._id === user._id;
   if (canViewFull) {
     return res.json({ ...publicUser(user), reviews });
   }

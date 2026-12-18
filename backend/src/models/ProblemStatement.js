@@ -10,6 +10,7 @@ const requiredSkillSchema = new mongoose.Schema({
 const problemSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'p-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
     imageUrl: { type: String, default: '' },

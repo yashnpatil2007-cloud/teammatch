@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const taskSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'tsk-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     team: { type: String, ref: 'Team', required: true, index: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },

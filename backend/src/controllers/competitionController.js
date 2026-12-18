@@ -3,10 +3,13 @@ const { asyncHandler } = require('../utils/generateToken');
 const { createNotification } = require('../utils/notify');
 const { recordAudit } = require('../utils/audit');
 const storageService = require('../services/storageService');
+const { isSuperAdmin, getScopedEntityId, checkEntityAccess } = require('../middleware/tenant');
 
 const isAssignedOrganizer = (comp, user) => {
   if (!comp || !user) return false;
-  if (user.role === 'admin') return true;
+  if (isSuperAdmin(user)) return true;
+  if (String(comp.entityId || '') !== String(user.entityId || '')) return false;
+  if (user.role === 'entity_admin') return true;
   if (user.role !== 'organizer') return false;
   const uidStr = String(user._id);
   const fullUser = (db.users || []).find((u) => u._id === uidStr);
@@ -61,8 +64,13 @@ const listCompetitions = asyncHandler(async (req, res) => {
   const { mine, status, q } = req.query;
   let list = [...(db.competitions || [])];
 
+  const scopedEntityId = req.user ? getScopedEntityId(req) : (req.query.entityId || null);
+  if (scopedEntityId) {
+    list = list.filter((c) => String(c.entityId || '') === String(scopedEntityId));
+  }
+
   const user = req.user || null;
-  if (!user || !['admin', 'organizer'].includes(user.role)) {
+  if (!user || (!isSuperAdmin(user) && !['organizer', 'entity_admin'].includes(user.role))) {
     list = list.filter((c) => c.status !== 'draft');
   } else if (user.role === 'organizer') {
     if (mine === 'true') {
@@ -95,6 +103,7 @@ const listCompetitions = asyncHandler(async (req, res) => {
 const getCompetition = asyncHandler(async (req, res) => {
   const comp = (db.competitions || []).find((c) => c._id === req.params.id);
   if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  if (req.user && !checkEntityAccess(req, res, comp, 'competition')) return;
 
   if (comp.status === 'draft' && (!req.user || !isAssignedOrganizer(comp, req.user))) {
     return res.status(403).json({ message: 'Access denied: draft competition is restricted to assigned organizers and admins' });
@@ -150,6 +159,9 @@ const createCompetition = asyncHandler(async (req, res) => {
   const maxSize = Math.max(minSize, Number(teamSizeMax) || 5);
 
   const compId = 'comp-' + uid().slice(0, 8);
+  const resolvedEntityId = isSuperAdmin(req.user)
+    ? (req.body.entityId || (db.entities || [])[0]?._id || 'ent-mitaoe')
+    : req.user.entityId;
   const orgList = Array.isArray(assignedOrganizers) ? [...assignedOrganizers] : [];
   if (req.user.role === 'organizer' && !orgList.includes(req.user._id)) {
     orgList.push(req.user._id);
@@ -158,6 +170,7 @@ const createCompetition = asyncHandler(async (req, res) => {
   const primaryOrg = req.user.role === 'organizer' ? req.user._id : orgList[0] || req.user._id;
   const comp = {
     _id: compId,
+    entityId: resolvedEntityId,
     title: String(title).trim(),
     description: String(description).trim(),
     bannerUrl: String(bannerUrl || '').trim(),
@@ -465,7 +478,10 @@ const deleteCompetition = asyncHandler(async (req, res) => {
   if (idx === -1) return res.status(404).json({ message: 'Competition not found' });
   const comp = db.competitions[idx];
 
-  if (req.user.role !== 'admin' && String(comp.createdBy) !== req.user._id && String(comp.organizer) !== req.user._id) {
+  if (!isSuperAdmin(req.user) && String(comp.entityId || '') !== String(req.user.entityId || '')) {
+    return res.status(403).json({ message: 'Access denied: competition belongs to another entity' });
+  }
+  if (!isSuperAdmin(req.user) && req.user.role !== 'entity_admin' && String(comp.createdBy) !== req.user._id && String(comp.organizer) !== req.user._id) {
     return res.status(403).json({ message: 'Access denied: only the competition owner or admin can delete this competition' });
   }
 

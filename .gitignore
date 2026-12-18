@@ -48,6 +48,8 @@ backend/uploads/banners/*
 !backend/uploads/banners/.gitkeep
 backend/uploads/problems/*
 !backend/uploads/problems/.gitkeep
+backend/uploads/entities/*
+!backend/uploads/entities/.gitkeep
 backend/uploads/teams/*
 !backend/uploads/teams/.gitkeep
 scratch/

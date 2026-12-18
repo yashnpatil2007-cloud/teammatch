@@ -12,6 +12,9 @@ const Notification = require('./Notification');
 const AuditLog = require('./AuditLog');
 const Competition = require('./Competition');
 const PlatformSetting = require('./PlatformSetting');
+const Entity = require('./Entity');
+const EntityRequest = require('./EntityRequest');
+const OtpVerification = require('./OtpVerification');
 
 module.exports = {
   User,
@@ -28,4 +31,7 @@ module.exports = {
   AuditLog,
   Competition,
   PlatformSetting,
+  Entity,
+  EntityRequest,
+  OtpVerification,
 };

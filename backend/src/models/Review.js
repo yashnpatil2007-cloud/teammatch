@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const reviewSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'r-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     reviewer: { type: String, ref: 'User', required: true, index: true },
     reviewee: { type: String, ref: 'User', required: true, index: true },
     team: { type: String, ref: 'Team', index: true },

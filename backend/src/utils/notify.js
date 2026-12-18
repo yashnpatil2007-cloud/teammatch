@@ -11,7 +11,7 @@ const { db, save, uid, now } = require('../data/store');
  * @param {string} [options.link] - Deep link URL inside the app
  * @param {string} [options.dedupKey] - Optional explicit idempotency key
  */
-function createNotification({ recipient, sender = null, type, title, message, link = '', dedupKey = null }) {
+function createNotification({ recipient, sender = null, type, title, message, link = '', dedupKey = null, entityId = '' }) {
   if (!recipient || !title || !message) return null;
   db.notifications = db.notifications || [];
 
@@ -32,6 +32,7 @@ function createNotification({ recipient, sender = null, type, title, message, li
 
   const notif = {
     _id: 'notif-' + uid().slice(0, 10),
+    entityId: String(entityId || ''),
     recipient: String(recipient),
     sender: sender ? String(sender) : null,
     type: type || 'general',

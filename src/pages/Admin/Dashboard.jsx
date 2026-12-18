@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { statsApi, userApi, problemApi, quizApi, errMsg } from '../../services/api';
-import { Users, FileText, Brain, Award, Shield, RefreshCw, LayoutDashboard, ShieldCheck, FileCheck, CheckCircle2, AlertTriangle, MessageSquare, CheckSquare, Clock, UserCheck, UsersRound, Trophy, Settings } from 'lucide-react';
+import { Users, FileText, Brain, Award, Shield, RefreshCw, LayoutDashboard, ShieldCheck, FileCheck, CheckCircle2, AlertTriangle, MessageSquare, CheckSquare, Clock, UserCheck, UsersRound, Trophy, Settings, Building2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import UsersPanel from './UsersPanel';
+import EntitiesPanel from './EntitiesPanel';
 import OrganizersPanel from './OrganizersPanel';
 import TeamMonitoringPanel from './TeamMonitoringPanel';
 import CompetitionsOversightPanel from './CompetitionsOversightPanel';
@@ -16,6 +17,7 @@ import SubmissionsReviewPanel from '../Organizer/SubmissionsReviewPanel';
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, to: '/dashboard/admin' },
+  { key: 'entities', label: 'Entities & Tenants', icon: Building2, to: '/dashboard/admin/entities' },
   { key: 'users', label: 'Users', icon: ShieldCheck, to: '/dashboard/admin/users' },
   { key: 'organizers', label: 'Organizers', icon: UserCheck, to: '/dashboard/admin/organizers' },
   { key: 'teams', label: 'Team Monitoring', icon: UsersRound, to: '/dashboard/admin/teams' },
@@ -29,7 +31,7 @@ const TABS = [
 
 const tabFromPath = (path) => {
   const seg = path.split('/').filter(Boolean).pop();
-  return ['users', 'organizers', 'teams', 'competitions', 'problems', 'quizzes', 'certificates', 'submissions', 'settings'].includes(seg) ? seg : 'overview';
+  return ['entities', 'users', 'organizers', 'teams', 'competitions', 'problems', 'quizzes', 'certificates', 'submissions', 'settings'].includes(seg) ? seg : 'overview';
 };
 
 export default function AdminDashboard() {
@@ -289,6 +291,7 @@ export default function AdminDashboard() {
         </>
       )}
 
+      {tab === 'entities' && <EntitiesPanel />}
       {tab === 'submissions' && <SubmissionsReviewPanel />}
       {tab === 'users' && <UsersPanel users={users} reload={load} />}
       {tab === 'organizers' && <OrganizersPanel />}

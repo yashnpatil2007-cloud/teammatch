@@ -45,9 +45,41 @@ export const resolveFileUrl = (url) => {
 };
 
 export const authApi = {
-  login: (email, password) => API.post('/auth/login', { email, password }).then((r) => r.data),
+  login: (email, password, entityId) => API.post('/auth/login', { email, password, entityId }).then((r) => r.data),
   register: (payload) => API.post('/auth/register', payload).then((r) => r.data),
   me: () => API.get('/auth/me').then((r) => r.data),
+  sendOfficialOtp: (email, entityId) => API.post('/auth/send-official-otp', { email, entityId }).then((r) => r.data),
+  verifyOfficialOtp: (email, entityId, otp) => API.post('/auth/verify-official-otp', { email, entityId, otp }).then((r) => r.data),
+};
+
+export const entityApi = {
+  list: (params) => API.get('/entities', { params }).then((r) => r.data),
+  get: (slugOrId) => API.get(`/entities/${slugOrId}`).then((r) => r.data),
+  request: (payload) => API.post('/entities/request', payload).then((r) => r.data),
+  adminList: (params) => API.get('/entities/admin/all', { params }).then((r) => r.data),
+  adminAnalytics: () => API.get('/entities/admin/analytics').then((r) => r.data),
+  adminRequests: (params) => API.get('/entities/admin/requests', { params }).then((r) => r.data),
+  adminReviewRequest: (requestId, payload) => API.put(`/entities/admin/requests/${requestId}`, payload).then((r) => r.data),
+  uploadLogo: (formData, onProgress) =>
+    API.post('/entities/upload-logo', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    }).then((r) => r.data),
+  create: (payload) => API.post('/entities', payload).then((r) => r.data),
+  update: (id, payload) => API.put(`/entities/${id}`, payload).then((r) => r.data),
+  updateStatus: (id, payload) => API.patch(`/entities/${id}/status`, payload).then((r) => r.data),
+  remove: (id, force = false) => API.delete(`/entities/${id}${force ? '?force=true' : ''}`).then((r) => r.data),
+  assignAdmin: (id, payload) => API.post(`/entities/${id}/assign-admin`, payload).then((r) => r.data),
+};
+
+export const entityAdminApi = {
+  overview: (params) => API.get('/entity-admin/overview', { params }).then((r) => r.data),
+  users: (params) => API.get('/entity-admin/users', { params }).then((r) => r.data),
+  approveUser: (userId, payload) => API.put(`/entity-admin/users/${userId}/approval`, payload).then((r) => r.data),
+  updateRole: (userId, role) => API.put(`/entity-admin/users/${userId}/role`, { role }).then((r) => r.data),
+  updateStatus: (userId, payload) => API.put(`/entity-admin/users/${userId}/status`, payload).then((r) => r.data),
+  getSettings: (params) => API.get('/entity-admin/settings', { params }).then((r) => r.data),
+  updateSettings: (payload) => API.put('/entity-admin/settings', payload).then((r) => r.data),
 };
 
 export const problemApi = {

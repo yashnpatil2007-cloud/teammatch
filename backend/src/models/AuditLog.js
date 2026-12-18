@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const auditLogSchema = new mongoose.Schema(
   {
     _id: { type: String, required: true },
+    entityId: { type: String, default: '', index: true },
     actorId: { type: String, required: true, index: true },
     actorName: { type: String, default: '' },
     actorRole: { type: String, default: 'admin' },

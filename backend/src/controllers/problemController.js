@@ -3,6 +3,7 @@ const { asyncHandler } = require('../utils/generateToken');
 const { analyzeProblem } = require('../services/aiAnalyzer');
 const { isAssignedOrganizer } = require('./competitionController');
 const { storageService } = require('../services/storageService');
+const { isSuperAdmin, getScopedEntityId, checkEntityAccess } = require('../middleware/tenant');
 
 const populateOrganizer = (p) => {
   if (!p) return p;
@@ -19,8 +20,13 @@ const getAll = asyncHandler(async (req, res) => {
   const { category, difficulty, q, competitionId, mine } = req.query;
   let list = [...db.problems];
 
+  const scopedEntityId = req.user ? getScopedEntityId(req) : (req.query.entityId || null);
+  if (scopedEntityId) {
+    list = list.filter((p) => String(p.entityId || '') === String(scopedEntityId));
+  }
+
   const user = req.user || null;
-  if (!user || !['admin', 'organizer'].includes(user.role)) {
+  if (!user || (!isSuperAdmin(user) && !['organizer', 'entity_admin'].includes(user.role))) {
     list = list.filter((p) => p.status !== 'draft');
   } else if (user.role === 'organizer') {
     if (mine === 'true') {
@@ -51,10 +57,11 @@ const getAll = asyncHandler(async (req, res) => {
 const getOne = asyncHandler(async (req, res) => {
   const p = db.problems.find((x) => x._id === req.params.id);
   if (!p) return res.status(404).json({ message: 'Problem statement not found' });
+  if (req.user && !checkEntityAccess(req, res, p, 'problem statement')) return;
   const comp = (db.competitions || []).find((c) => c._id === p.competitionId);
   if (
     p.status === 'draft' &&
-    (!req.user || (req.user.role !== 'admin' && String(p.organizer) !== req.user._id && !(comp && isAssignedOrganizer(comp, req.user))))
+    (!req.user || (!isSuperAdmin(req.user) && String(p.organizer) !== req.user._id && !(comp && isAssignedOrganizer(comp, req.user))))
   ) {
     return res.status(403).json({ message: 'Access denied: draft problem statement is private' });
   }
@@ -79,23 +86,40 @@ const create = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'title and description are required' });
   }
 
+  const userEntityId = isSuperAdmin(req.user)
+    ? (req.body.entityId || null)
+    : req.user.entityId;
+
   let targetCompId = competitionId || null;
   if (targetCompId) {
     const comp = (db.competitions || []).find((c) => c._id === targetCompId);
     if (!comp) return res.status(404).json({ message: 'Linked competition not found' });
+    if (!checkEntityAccess(req, res, comp, 'competition')) return;
     if (req.user.role === 'organizer' && !isAssignedOrganizer(comp, req.user)) {
       return res.status(403).json({ message: 'Access denied: you are not assigned to this competition' });
     }
   } else if (req.user.role === 'organizer') {
-    const owned = (db.competitions || []).find((c) => isAssignedOrganizer(c, req.user));
-    targetCompId = owned ? owned._id : (db.competitions || [])[0]?._id || null;
+    const owned = (db.competitions || []).find(
+      (c) => (!userEntityId || String(c.entityId || '') === String(userEntityId)) && isAssignedOrganizer(c, req.user)
+    );
+    const sameEntityComp = (db.competitions || []).find(
+      (c) => !userEntityId || String(c.entityId || '') === String(userEntityId)
+    );
+    targetCompId = owned ? owned._id : sameEntityComp?._id || null;
   } else {
-    targetCompId = (db.competitions || [])[0]?._id || null;
+    const sameEntityComp = (db.competitions || []).find(
+      (c) => !userEntityId || String(c.entityId || '') === String(userEntityId)
+    );
+    targetCompId = sameEntityComp?._id || (db.competitions || [])[0]?._id || null;
   }
+
+  const resolvedComp = (db.competitions || []).find((c) => c._id === targetCompId);
+  const resolvedEntityId = userEntityId || resolvedComp?.entityId || (db.entities || [])[0]?._id || 'ent-mitaoe';
 
   const ai = analyzeProblem(title, description);
   const problem = {
     _id: 'p-' + uid().slice(0, 10),
+    entityId: resolvedEntityId,
     title,
     description,
     category: category || 'Open',
@@ -123,8 +147,9 @@ const create = asyncHandler(async (req, res) => {
 const update = asyncHandler(async (req, res) => {
   const p = db.problems.find((x) => x._id === req.params.id);
   if (!p) return res.status(404).json({ message: 'Problem statement not found' });
+  if (!checkEntityAccess(req, res, p, 'problem statement')) return;
   const comp = (db.competitions || []).find((c) => c._id === p.competitionId);
-  if (req.user.role !== 'admin' && String(p.organizer) !== req.user._id && !(comp && isAssignedOrganizer(comp, req.user))) {
+  if (!isSuperAdmin(req.user) && req.user.role !== 'entity_admin' && String(p.organizer) !== req.user._id && !(comp && isAssignedOrganizer(comp, req.user))) {
     return res.status(403).json({ message: 'Access denied: you do not manage this problem statement' });
   }
   const fields = [
@@ -151,8 +176,9 @@ const remove = asyncHandler(async (req, res) => {
   const idx = db.problems.findIndex((x) => x._id === req.params.id);
   if (idx === -1) return res.status(404).json({ message: 'Problem statement not found' });
   const p = db.problems[idx];
+  if (!checkEntityAccess(req, res, p, 'problem statement')) return;
   const comp = (db.competitions || []).find((c) => c._id === p.competitionId);
-  if (req.user.role !== 'admin' && String(p.organizer) !== req.user._id && !(comp && isAssignedOrganizer(comp, req.user))) {
+  if (!isSuperAdmin(req.user) && req.user.role !== 'entity_admin' && String(p.organizer) !== req.user._id && !(comp && isAssignedOrganizer(comp, req.user))) {
     return res.status(403).json({ message: 'Access denied: you cannot delete an unrelated organizer problem statement' });
   }
   db.problems.splice(idx, 1);

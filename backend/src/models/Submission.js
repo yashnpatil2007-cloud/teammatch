@@ -23,6 +23,7 @@ const submissionReviewSchema = new mongoose.Schema({
 const submissionSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'sub-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     team: { type: String, ref: 'Team', required: true, index: true },
     problem: { type: String, ref: 'ProblemStatement', required: true, index: true },
     competitionId: { type: String, ref: 'Competition', index: true },

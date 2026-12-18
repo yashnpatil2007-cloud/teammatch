@@ -16,10 +16,10 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => localStorage.getItem('teammatch_token'));
   const [loading, setLoading] = useState(false);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, entityId) => {
     setLoading(true);
     try {
-      const data = await authApi.login(email, password);
+      const data = await authApi.login(email, password, entityId);
       persist(data);
       setUser(data);
       setToken(data.token);
@@ -33,9 +33,11 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       const data = await authApi.register(payload);
-      persist(data);
-      setUser(data);
-      setToken(data.token);
+      if (data?.token && !data?.pendingApproval) {
+        persist(data);
+        setUser(data);
+        setToken(data.token);
+      }
       return data;
     } finally {
       setLoading(false);

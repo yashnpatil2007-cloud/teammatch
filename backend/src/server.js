@@ -63,6 +63,8 @@ const authLimiter = rateLimit({
 });
 
 app.use('/api/auth', authLimiter, require('./routes/auth'));
+app.use('/api/entities', require('./routes/entity'));
+app.use('/api/entity-admin', require('./routes/entityAdmin'));
 app.use('/api/competitions', require('./routes/competition'));
 app.use('/api/problems', require('./routes/problem'));
 app.use('/api/teams', require('./routes/team'));

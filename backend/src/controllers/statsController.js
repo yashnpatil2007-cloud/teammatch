@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { db } = require('../data/store');
 const { asyncHandler } = require('../utils/generateToken');
+const { getScopedEntityId } = require('../middleware/tenant');
 const {
   User,
   Team,
@@ -32,32 +33,36 @@ function toDateKey(dateVal) {
  * Computes platform statistics derived strictly from actual database records.
  * Supports both native MongoDB collections and dual-mode file store.
  */
-async function computeRealStats() {
+async function computeRealStats(entityId = null) {
   const isMongo = mongoose.connection.readyState === 1;
+  const scopeFilter = entityId ? { entityId: String(entityId) } : {};
+  const byEntity = (arr) =>
+    entityId ? (arr || []).filter((x) => String(x.entityId || '') === String(entityId)) : (arr || []);
 
   // 1. Users & Roles
   let allUsers = [];
   if (isMongo && User) {
-    allUsers = await User.find({}).lean();
+    allUsers = await User.find(scopeFilter).lean();
   } else {
-    allUsers = db.users || [];
+    allUsers = byEntity(db.users);
   }
 
   const roleCounts = {
-    admin: allUsers.filter((u) => u.role === 'admin').length,
+    admin: allUsers.filter((u) => u.role === 'admin' || u.role === 'super_admin').length,
+    entity_admin: allUsers.filter((u) => u.role === 'entity_admin').length,
     organizer: allUsers.filter((u) => u.role === 'organizer').length,
     leader: allUsers.filter((u) => u.role === 'leader').length,
     member: allUsers.filter((u) => u.role === 'member').length,
   };
   const verifiedUsersCount = allUsers.filter((u) => u.isVerified).length;
-  const nonAdminUsers = allUsers.filter((u) => u.role !== 'admin');
+  const nonAdminUsers = allUsers.filter((u) => u.role !== 'admin' && u.role !== 'super_admin');
 
   // 2. Problems & Categories
   let allProblems = [];
   if (isMongo && ProblemStatement) {
-    allProblems = await ProblemStatement.find({}).lean();
+    allProblems = await ProblemStatement.find(scopeFilter).lean();
   } else {
-    allProblems = db.problems || [];
+    allProblems = byEntity(db.problems);
   }
 
   const categoryCounts = {};
@@ -69,9 +74,9 @@ async function computeRealStats() {
   // 3. Teams & Team Sizes
   let allTeams = [];
   if (isMongo && Team) {
-    allTeams = await Team.find({}).lean();
+    allTeams = await Team.find(scopeFilter).lean();
   } else {
-    allTeams = db.teams || [];
+    allTeams = byEntity(db.teams);
   }
 
   const teamStatusCounts = {
@@ -116,9 +121,9 @@ async function computeRealStats() {
   // 5. Assessments
   let allAssessments = [];
   if (isMongo && AssessmentResult) {
-    allAssessments = await AssessmentResult.find({}).lean();
+    allAssessments = await AssessmentResult.find(scopeFilter).lean();
   } else {
-    allAssessments = db.assessments || [];
+    allAssessments = byEntity(db.assessments);
   }
 
   const assessmentTypeCounts = { aptitude: 0, personality: 0, technical: 0 };
@@ -168,9 +173,9 @@ async function computeRealStats() {
   // 7. Submissions & Reviews
   let allSubmissions = [];
   if (isMongo && Submission) {
-    allSubmissions = await Submission.find({}).lean();
+    allSubmissions = await Submission.find(scopeFilter).lean();
   } else {
-    allSubmissions = db.submissions || [];
+    allSubmissions = byEntity(db.submissions);
   }
 
   const submissionStatusCounts = {
@@ -204,12 +209,12 @@ async function computeRealStats() {
   let allMessages = [];
   if (isMongo && Task && Message) {
     [allTasks, allMessages] = await Promise.all([
-      Task.find({}).lean(),
-      Message.find({}).lean(),
+      Task.find(scopeFilter).lean(),
+      Message.find(scopeFilter).lean(),
     ]);
   } else {
-    allTasks = db.tasks || [];
-    allMessages = db.messages || [];
+    allTasks = byEntity(db.tasks);
+    allMessages = byEntity(db.messages);
   }
 
   const taskStatusCounts = {
@@ -247,9 +252,9 @@ async function computeRealStats() {
   // 10. Platform Reviews
   let allReviews = [];
   if (isMongo && Review) {
-    allReviews = await Review.find({}).lean();
+    allReviews = await Review.find(scopeFilter).lean();
   } else {
-    allReviews = db.reviews || [];
+    allReviews = byEntity(db.reviews);
   }
   const totalReviews = allReviews.length;
   const avgRating = totalReviews
@@ -333,7 +338,8 @@ async function computeRealStats() {
  * Public platform statistics (used by Leaderboard, Landing, and general dashboards)
  */
 const stats = asyncHandler(async (req, res) => {
-  const result = await computeRealStats();
+  const scopedEntityId = req.user ? getScopedEntityId(req) : (req.query.entityId || null);
+  const result = await computeRealStats(scopedEntityId);
   res.json(result);
 });
 
@@ -342,7 +348,8 @@ const stats = asyncHandler(async (req, res) => {
  * Comprehensive protected analytics for Administrators & Organizers
  */
 const adminAnalytics = asyncHandler(async (req, res) => {
-  const result = await computeRealStats();
+  const scopedEntityId = getScopedEntityId(req);
+  const result = await computeRealStats(scopedEntityId);
   res.json({
     status: 'success',
     timestamp: new Date().toISOString(),

@@ -4,6 +4,7 @@ const { createNotification } = require('../utils/notify');
 const { recordAudit } = require('../utils/audit');
 const { isAssignedOrganizer } = require('./competitionController');
 const { storageService } = require('../services/storageService');
+const { isSuperAdmin, getScopedEntityId, checkEntityAccess } = require('../middleware/tenant');
 const {
   teamCoverage,
   calculateMatch,
@@ -101,6 +102,11 @@ const getTeams = asyncHandler(async (req, res) => {
   const { problemId, status, competitionId, scope } = req.query;
   let list = [...db.teams];
 
+  const scopedEntityId = getScopedEntityId(req);
+  if (scopedEntityId) {
+    list = list.filter((t) => String(t.entityId || '') === String(scopedEntityId));
+  }
+
   if (req.user.role === 'organizer') {
     // Organizers monitor teams registered in their assigned/created competitions
     const myCompIds = new Set(
@@ -114,7 +120,7 @@ const getTeams = asyncHandler(async (req, res) => {
         .map((p) => p._id)
     );
     list = list.filter((t) => myCompIds.has(t.competitionId) || myProbIds.has(t.problem));
-  } else if (req.user.role !== 'admin' && scope !== 'all') {
+  } else if (!isSuperAdmin(req.user) && req.user.role !== 'entity_admin' && scope !== 'all') {
     list = list.filter(
       (t) =>
         (t.status !== 'archived' && t.status !== 'moderated') ||
@@ -143,6 +149,7 @@ const getMine = asyncHandler(async (req, res) => {
 const getOne = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
   if (req.user.role === 'organizer') {
     const prob = findProblem(team.problem);
     const comp = (db.competitions || []).find((c) => c._id === (team.competitionId || prob?.competitionId));
@@ -159,14 +166,19 @@ const createTeam = asyncHandler(async (req, res) => {
   }
   const { name, problemId, competitionId } = req.body;
   if (!name || !String(name).trim()) return res.status(400).json({ message: 'Team name is required' });
-  const problem = findProblem(problemId) || db.problems[0];
-  if (!problem) return res.status(400).json({ message: 'Valid problem statement required' });
+  const entityProblems = db.problems.filter(
+    (p) => !req.user.entityId || String(p.entityId || '') === String(req.user.entityId)
+  );
+  const problem = (problemId ? findProblem(problemId) : null) || entityProblems[0];
+  if (!problem) return res.status(400).json({ message: 'Valid problem statement required in your entity' });
+  if (!checkEntityAccess(req, res, problem, 'problem statement')) return;
 
   const leaderUser = db.users.find((u) => u._id === req.user._id);
   const teamId = 't-' + uid().slice(0, 8);
-  const resolvedCompId = competitionId || problem.competitionId || (db.competitions || [])[0]?._id || '';
+  const resolvedCompId = competitionId || problem.competitionId || (db.competitions || []).find((c) => !req.user.entityId || String(c.entityId || '') === String(req.user.entityId))?._id || '';
   const team = {
     _id: teamId,
+    entityId: req.user.entityId || problem.entityId || '',
     name: String(name).trim(),
     avatar: req.body.avatar || req.body.logoUrl || '',
     logoUrl: req.body.logoUrl || req.body.avatar || '',
@@ -208,6 +220,7 @@ const match = asyncHandler(async (req, res) => {
   if (teamId) {
     team = db.teams.find((t) => t._id === teamId);
     if (team) {
+      if (!checkEntityAccess(req, res, team, 'team')) return;
       if (String(team.leader?._id || team.leader) !== req.user._id) {
         return res.status(403).json({ message: 'You can only match candidates for your own teams' });
       }
@@ -217,10 +230,11 @@ const match = asyncHandler(async (req, res) => {
 
   if (!problem && problemId) {
     problem = findProblem(problemId);
+    if (problem && !checkEntityAccess(req, res, problem, 'problem statement')) return;
   }
 
   if (!problem) {
-    problem = db.problems[0];
+    problem = db.problems.find((p) => !req.user.entityId || String(p.entityId || '') === String(req.user.entityId)) || db.problems[0];
   }
 
   if (!problem) {
@@ -268,10 +282,14 @@ const match = asyncHandler(async (req, res) => {
     });
   });
 
-  // Candidate pool: all students/members (exclude currently logged-in user if team leader, plus existing members)
+  // Candidate pool: students/members within the SAME entity (exclude currently logged-in user and existing team members)
+  const leaderEntityId = String(team?.entityId || req.user.entityId || '');
   const pool = db.users.filter(
     (u) =>
       ['member', 'leader'].includes(u.role) &&
+      (u.accountStatus || 'active') === 'active' &&
+      (u.registrationApprovalStatus || 'approved') === 'approved' &&
+      (!leaderEntityId || String(u.entityId || '') === leaderEntityId) &&
       !excludedUserIds.has(u._id) &&
       u._id !== req.user._id
   );
@@ -384,6 +402,7 @@ const match = asyncHandler(async (req, res) => {
 const analyze = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
   const problem = findProblem(team.problem);
   const comp = (db.competitions || []).find((c) => c._id === (team.competitionId || problem?.competitionId));
   const isMember =
@@ -434,7 +453,11 @@ const invite = asyncHandler(async (req, res) => {
   }
 
   const { userId } = req.body;
-  if (!findUser(userId)) return res.status(404).json({ message: 'User not found' });
+  const targetUser = findUser(userId);
+  if (!targetUser) return res.status(404).json({ message: 'User not found' });
+  if (String(targetUser.entityId || '') !== String(team.entityId || '')) {
+    return res.status(403).json({ message: 'Access denied: cannot invite a user from a different entity.' });
+  }
   if ((team.members || []).includes(userId)) {
     return res.status(400).json({ message: 'User is already a team member' });
   }
@@ -478,6 +501,7 @@ const invite = asyncHandler(async (req, res) => {
 const requestJoin = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
   const problem = findProblem(team.problem);
   const maxCapacity = getProblemCapacity(problem);
 
@@ -536,6 +560,7 @@ const requestJoin = asyncHandler(async (req, res) => {
 const respondInvite = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
   const problem = findProblem(team.problem);
   const maxCapacity = getProblemCapacity(problem);
 
@@ -605,6 +630,7 @@ const canManage = (team, user) =>
 const updateTeam = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
   if (!canManage(team, req.user)) return res.status(403).json({ message: 'Only the team leader can edit this team' });
   const { name, status, problemId, avatar, logoUrl } = req.body;
   if (name !== undefined && String(name).trim()) team.name = String(name).trim();
@@ -631,6 +657,7 @@ const updateTeam = asyncHandler(async (req, res) => {
 const updateMemberRoles = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
   if (!canManage(team, req.user)) {
     return res.status(403).json({ message: 'Only the team leader can assign team roles' });
   }
@@ -695,7 +722,8 @@ const adminModerateTeam = asyncHandler(async (req, res) => {
 const removeTeam = asyncHandler(async (req, res) => {
   const team = db.teams.find((t) => t._id === req.params.teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
-  if (!canManage(team, req.user) && req.user.role !== 'admin') {
+  if (!checkEntityAccess(req, res, team, 'team')) return;
+  if (!canManage(team, req.user) && !isSuperAdmin(req.user) && req.user.role !== 'entity_admin') {
     return res.status(403).json({ message: 'Only the team leader or admin can delete this team' });
   }
   const idx = db.teams.indexOf(team);

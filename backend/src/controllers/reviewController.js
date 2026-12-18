@@ -1,5 +1,6 @@
 const { db, save, uid, now } = require('../data/store');
 const { asyncHandler } = require('../utils/generateToken');
+const { getScopedEntityId, checkEntityAccess } = require('../middleware/tenant');
 
 const briefUser = (id) => {
   const u = db.users.find((x) => x._id === id);
@@ -12,10 +13,13 @@ const create = asyncHandler(async (req, res) => {
   const { reviewee, rating, comment, type, team } = req.body;
   if (!reviewee || !rating) return res.status(400).json({ message: 'reviewee and rating are required' });
   if (rating < 1 || rating > 5) return res.status(400).json({ message: 'rating must be between 1 and 5' });
-  if (!db.users.find((u) => u._id === reviewee)) return res.status(404).json({ message: 'Reviewee not found' });
+  const targetUser = db.users.find((u) => u._id === reviewee);
+  if (!targetUser) return res.status(404).json({ message: 'Reviewee not found' });
+  if (!checkEntityAccess(req, res, targetUser, 'user')) return;
 
   const review = {
     _id: 'r-' + uid().slice(0, 10),
+    entityId: req.user.entityId || targetUser.entityId || '',
     reviewer: req.user._id,
     reviewee,
     team: team || null,
@@ -26,7 +30,7 @@ const create = asyncHandler(async (req, res) => {
   };
   db.reviews.push(review);
 
-  const target = db.users.find((u) => u._id === reviewee);
+  const target = targetUser;
   if (target) {
     const all = db.reviews.filter((r) => r.reviewee === reviewee);
     target.totalReviews = all.length;
@@ -39,6 +43,8 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const listByUser = asyncHandler(async (req, res) => {
+  const targetUser = db.users.find((u) => u._id === req.params.userId);
+  if (req.user && targetUser && !checkEntityAccess(req, res, targetUser, 'user')) return;
   const list = db.reviews
     .filter((r) => r.reviewee === req.params.userId)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -46,7 +52,12 @@ const listByUser = asyncHandler(async (req, res) => {
 });
 
 const listAll = asyncHandler(async (req, res) => {
-  const list = [...db.reviews].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const scopedEntityId = getScopedEntityId(req);
+  let list = [...db.reviews];
+  if (scopedEntityId) {
+    list = list.filter((r) => String(r.entityId || '') === String(scopedEntityId));
+  }
+  list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   res.json(list.map(populate));
 });
 

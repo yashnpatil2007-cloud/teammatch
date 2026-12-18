@@ -1,9 +1,13 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { EntityProvider } from './context/EntityContext';
 import { ThemeProvider } from './context/ThemeContext';
 import DashboardLayout from './components/dashboard/Layout';
 
+const LandingCategorySelect = lazy(() => import('./pages/LandingCategorySelect'));
+const EntitySelect = lazy(() => import('./pages/EntitySelect'));
+const EntityWelcome = lazy(() => import('./pages/EntityWelcome'));
 const Landing = lazy(() => import('./pages/Landing'));
 const Login = lazy(() => import('./pages/Auth/Login'));
 const Register = lazy(() => import('./pages/Auth/Register'));
@@ -19,6 +23,7 @@ const Reviews = lazy(() => import('./pages/Reviews'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const AdminDashboard = lazy(() => import('./pages/Admin/Dashboard'));
 const AdminUserDetails = lazy(() => import('./pages/Admin/UserDetails'));
+const EntityAdminDashboard = lazy(() => import('./pages/EntityAdmin/Dashboard'));
 const PersonalDetails = lazy(() => import('./pages/Profile/PersonalDetails'));
 const TeamWorkspace = lazy(() => import('./pages/Workspace/TeamWorkspace'));
 const FindTeams = lazy(() => import('./pages/Member/FindTeams'));
@@ -34,8 +39,11 @@ function PageLoader() {
 
 function TeamsRouter() {
   const { user } = useAuth();
-  if (user?.role === 'admin') {
+  if (user?.role === 'admin' || user?.role === 'super_admin') {
     return <Navigate to="/dashboard/admin/teams" replace />;
+  }
+  if (user?.role === 'entity_admin') {
+    return <Navigate to="/dashboard/entity-admin/users" replace />;
   }
   if (user?.role === 'organizer') {
     return <Navigate to="/dashboard/organizer/teams" replace />;
@@ -46,29 +54,44 @@ function TeamsRouter() {
   return <LeaderDashboard />;
 }
 
+const roleDestPath = (role) => {
+  if (role === 'admin' || role === 'super_admin') return '/dashboard/admin';
+  if (role === 'entity_admin') return '/dashboard/entity-admin';
+  return `/dashboard/${role || 'member'}`;
+};
+
 function Protected({ children, roles }){
   const { user, isAuthenticated } = useAuth();
   if(!isAuthenticated) return <Navigate to="/login" replace />;
-  if(roles && !roles.includes(user?.role)) return <Navigate to={`/dashboard/${user?.role}`} replace />;
+  const allowed = new Set(roles || []);
+  if (allowed.has('admin') || allowed.has('super_admin')) {
+    allowed.add('admin');
+    allowed.add('super_admin');
+  }
+  if(roles && !allowed.has(user?.role)) return <Navigate to={roleDestPath(user?.role)} replace />;
   return children;
 }
 
 function RoleRedirect(){
   const { user } = useAuth();
   if(!user) return <Navigate to="/login" replace />;
-  return <Navigate to={`/dashboard/${user.role}`} replace />;
+  return <Navigate to={roleDestPath(user.role)} replace />;
 }
 
 export default function App(){
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<Landing/>} />
-              <Route path="/login" element={<Login/>} />
-              <Route path="/register" element={<Register/>} />
+      <EntityProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/" element={<LandingCategorySelect/>} />
+                <Route path="/explore/:category" element={<EntitySelect/>} />
+                <Route path="/entity/:slug" element={<EntityWelcome/>} />
+                <Route path="/platform" element={<Landing/>} />
+                <Route path="/login" element={<Login/>} />
+                <Route path="/register" element={<Register/>} />
 
               <Route path="/dashboard" element={<Protected><DashboardLayout/></Protected>}>
                 <Route index element={<RoleRedirect/>} />
@@ -109,11 +132,17 @@ export default function App(){
                 <Route path="teams/:teamId/workspace" element={<Protected><TeamWorkspace/></Protected>} />
                 <Route path="workspace/:teamId" element={<Protected><TeamWorkspace/></Protected>} />
                 <Route path="matching" element={<Protected roles={['leader']}><Matching/></Protected>} />
-                <Route path="strength" element={<Protected roles={['leader','admin','organizer']}><Strength/></Protected>} />
+                <Route path="strength" element={<Protected roles={['leader','admin','entity_admin','organizer']}><Strength/></Protected>} />
                 <Route path="reviews" element={<Protected><Reviews/></Protected>} />
                 <Route path="leaderboard" element={<Protected><Leaderboard/></Protected>} />
-                {/* Admin */}
+                {/* Entity Admin */}
+                <Route path="entity-admin" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
+                <Route path="entity-admin/approvals" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
+                <Route path="entity-admin/users" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
+                <Route path="entity-admin/settings" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
+                {/* Super Admin */}
                 <Route path="admin" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
+                <Route path="admin/entities" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
                 <Route path="admin/submissions" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
                 <Route path="admin/users" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
                 <Route path="admin/users/:userId" element={<Protected roles={['admin']}><AdminUserDetails/></Protected>} />
@@ -131,6 +160,7 @@ export default function App(){
           </Suspense>
         </BrowserRouter>
       </AuthProvider>
+      </EntityProvider>
     </ThemeProvider>
   );
 }

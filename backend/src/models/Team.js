@@ -38,6 +38,7 @@ const activitySchema = new mongoose.Schema({
 const teamSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 't-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     name: { type: String, required: true, trim: true },
     avatar: { type: String, default: '' },
     logoUrl: { type: String, default: '' },

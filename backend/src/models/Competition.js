@@ -22,6 +22,7 @@ const winnerSchema = new mongoose.Schema({
 const competitionSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'comp-' + crypto.randomBytes(5).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
     bannerUrl: { type: String, default: '' },

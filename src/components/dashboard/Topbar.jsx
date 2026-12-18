@@ -295,9 +295,16 @@ export default function Topbar({ onToggleMobileMenu }) {
           <Avatar user={user} size="sm" className="hover:ring-2 hover:ring-[#6C63FF]/50 transition-all cursor-pointer" />
         </Link>
         <div className="hidden sm:block leading-tight">
-          <div className="text-[13px] font-semibold text-[var(--text-primary)]">{user?.name || 'User'}</div>
+          <div className="text-[13px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+            <span>{user?.name || 'User'}</span>
+            {user?.entityName && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#6C63FF]/10 text-[#6C63FF] max-w-[140px] truncate">
+                {user.entityName}
+              </span>
+            )}
+          </div>
           <div className="text-[11px] text-[var(--text-secondary)] capitalize">
-            {user?.role} • {user?.email}
+            {user?.role?.replace('_', ' ')} • {user?.email}
           </div>
         </div>
         <button

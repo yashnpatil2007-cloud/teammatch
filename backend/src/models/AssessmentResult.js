@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const assessmentResultSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'ar-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     userId: { type: String, ref: 'User', required: true, index: true },
     assessmentType: {
       type: String,

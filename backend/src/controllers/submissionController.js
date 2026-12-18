@@ -3,6 +3,7 @@ const { asyncHandler } = require('../utils/generateToken');
 const { createNotification } = require('../utils/notify');
 const { storageService } = require('../services/storageService');
 const { isAssignedOrganizer } = require('./competitionController');
+const { isSuperAdmin, getScopedEntityId, checkEntityAccess } = require('../middleware/tenant');
 
 const findTeam = (id) => db.teams.find((t) => t._id === id);
 const findProblem = (id) => db.problems.find((p) => p._id === id);
@@ -11,7 +12,9 @@ const findCompetition = (id) => (db.competitions || []).find((c) => c._id === id
 
 const organizerCanAccessSubmission = (sub, user) => {
   if (!sub || !user) return false;
-  if (user.role === 'admin') return true;
+  if (isSuperAdmin(user)) return true;
+  if (String(sub.entityId || '') !== String(user.entityId || '')) return false;
+  if (user.role === 'entity_admin') return true;
   if (user.role !== 'organizer') return false;
   const prob = findProblem(sub.problem);
   const team = findTeam(sub.team);
@@ -50,7 +53,9 @@ const isTeamLeader = (team, user) => {
  */
 const canViewTeamSubmission = (team, user, sub = null) => {
   if (!team || !user) return false;
-  if (user.role === 'admin') return true;
+  if (isSuperAdmin(user)) return true;
+  if (String(team.entityId || sub?.entityId || '') !== String(user.entityId || '')) return false;
+  if (user.role === 'entity_admin') return true;
   if (user.role === 'organizer') {
     const prob = findProblem(team.problem);
     const compId = sub?.competitionId || team.competitionId || prob?.competitionId;
@@ -82,6 +87,7 @@ const submitProject = asyncHandler(async (req, res) => {
   if (!teamId) return res.status(400).json({ message: 'Team ID is required' });
   const team = findTeam(teamId);
   if (!team) return res.status(404).json({ message: 'Team not found' });
+  if (!checkEntityAccess(req, res, team, 'team')) return;
 
   // Only owning Team Leader can create/finalize team submission
   if (!isTeamLeader(team, req.user)) {
@@ -126,6 +132,7 @@ const submitProject = asyncHandler(async (req, res) => {
   } else {
     existingSubmission = {
       _id: 'sub-' + uid().slice(0, 8),
+      entityId: team.entityId || req.user.entityId || '',
       team: team._id,
       problem: problem ? problem._id : team.problem,
       competitionId: problem?.competitionId || team.competitionId || (db.competitions || [])[0]?._id || '',
@@ -229,6 +236,10 @@ const getAllSubmissions = asyncHandler(async (req, res) => {
   db.submissions = db.submissions || [];
 
   let scoped = [...db.submissions];
+  const scopedEntityId = getScopedEntityId(req);
+  if (scopedEntityId) {
+    scoped = scoped.filter((s) => String(s.entityId || '') === String(scopedEntityId));
+  }
   if (req.user.role === 'organizer') {
     scoped = scoped.filter((s) => organizerCanAccessSubmission(s, req.user));
   }
@@ -295,6 +306,7 @@ const reviewSubmission = asyncHandler(async (req, res) => {
   db.submissions = db.submissions || [];
   const submission = db.submissions.find((s) => s._id === req.params.id);
   if (!submission) return res.status(404).json({ message: 'Submission not found' });
+  if (!checkEntityAccess(req, res, submission, 'submission')) return;
 
   if (req.user.role === 'organizer' && !organizerCanAccessSubmission(submission, req.user)) {
     return res.status(403).json({ message: 'Access denied: you are not assigned to review submissions for this competition' });

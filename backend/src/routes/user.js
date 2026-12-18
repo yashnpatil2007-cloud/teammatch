@@ -31,11 +31,11 @@ const {
   adminGetSettings,
   adminUpdateSettings,
 } = require('../controllers/userController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, optionalAuth } = require('../middleware/auth');
 const { uploadCertificate, uploadResume, uploadAvatar } = require('../middleware/upload');
 const router = express.Router();
 
-router.get('/leaderboard', getLeaderboard);
+router.get('/leaderboard', optionalAuth, getLeaderboard);
 router.get('/me/quiz-history', protect, quizHistory);
 router.get('/documents/:category/:fileName', protect, getSecureDocument);
 router.post('/reports', protect, createReport);

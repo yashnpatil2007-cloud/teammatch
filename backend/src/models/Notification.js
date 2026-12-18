@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const notificationSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => 'notif-' + crypto.randomBytes(6).toString('hex') },
+    entityId: { type: String, ref: 'Entity', default: '', index: true },
     recipient: { type: String, ref: 'User', required: true, index: true },
     sender: { type: String, ref: 'User' },
     type: {

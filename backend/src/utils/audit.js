@@ -3,10 +3,11 @@ const { db, save, uid, now } = require('../data/store');
 /**
  * Record an immutable administrative audit log entry.
  */
-const recordAudit = ({ actor, action, targetType = 'user', targetId, details = '', previousValue = null, newValue = null }) => {
+const recordAudit = ({ actor, action, targetType = 'user', targetId, details = '', previousValue = null, newValue = null, entityId = '' }) => {
   if (!db.auditLogs) db.auditLogs = [];
   const entry = {
     _id: uid(),
+    entityId: String(entityId || actor?.entityId || ''),
     actorId: actor?._id || 'system',
     actorName: actor?.name || 'System',
     actorRole: actor?.role || 'system',

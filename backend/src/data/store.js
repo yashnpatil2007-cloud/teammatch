@@ -19,6 +19,9 @@ const {
   AuditLog,
   Competition,
   PlatformSetting,
+  Entity,
+  EntityRequest,
+  OtpVerification,
 } = require('../models');
 
 const DB_FILE = path.join(__dirname, 'db.json');
@@ -39,6 +42,9 @@ const collections = [
   'competitions',
   'settings',
   'reports',
+  'entities',
+  'entityRequests',
+  'otpVerifications',
 ];
 
 const db = {
@@ -57,6 +63,9 @@ const db = {
   competitions: [],
   settings: [],
   reports: [],
+  entities: [],
+  entityRequests: [],
+  otpVerifications: [],
 };
 
 const state = { mode: 'file' };
@@ -94,6 +103,9 @@ function seedDb() {
     competitions: [],
     settings: [],
     reports: [],
+    entities: [],
+    entityRequests: [],
+    otpVerifications: [],
   };
 }
 
@@ -117,7 +129,7 @@ async function loadFromMongo() {
     if (fresh.certificates.length) await Certificate.insertMany(fresh.certificates);
   }
 
-  const [uList, pList, tList, qList, rList, cList, aList, tskList, msgList, subList, notifList, auditList, compList, setList] =
+  const [uList, pList, tList, qList, rList, cList, aList, tskList, msgList, subList, notifList, auditList, compList, setList, entList, ereqList, otpList] =
     await Promise.all([
       User.find().lean(),
       ProblemStatement.find().lean(),
@@ -133,6 +145,9 @@ async function loadFromMongo() {
       AuditLog.find().lean(),
       Competition.find().lean(),
       PlatformSetting.find().lean(),
+      Entity.find().lean(),
+      EntityRequest.find().lean(),
+      OtpVerification.find().lean(),
     ]);
 
   db.users = uList || [];
@@ -149,6 +164,9 @@ async function loadFromMongo() {
   db.auditLogs = auditList || [];
   db.competitions = compList || [];
   db.settings = setList || [];
+  db.entities = entList || [];
+  db.entityRequests = ereqList || [];
+  db.otpVerifications = otpList || [];
   ensureSchemaMigration();
 }
 
@@ -161,6 +179,151 @@ function ensureSchemaMigration() {
   if (!Array.isArray(db.competitions)) { db.competitions = []; changed = true; }
   if (!Array.isArray(db.settings)) { db.settings = []; changed = true; }
   if (!Array.isArray(db.reports)) { db.reports = []; changed = true; }
+  if (!Array.isArray(db.entities)) { db.entities = []; changed = true; }
+  if (!Array.isArray(db.entityRequests)) { db.entityRequests = []; changed = true; }
+  if (!Array.isArray(db.otpVerifications)) { db.otpVerifications = []; changed = true; }
+
+  // Multi-Tenant SaaS Default Verified Entities Seed
+  if (db.entities.length === 0) {
+    db.entities.push(
+      {
+        _id: 'ent-mitaoe',
+        name: 'MIT Academy of Engineering',
+        slug: 'mit-academy-of-engineering',
+        category: 'institute',
+        logoUrl: '',
+        description: 'Autonomous engineering institute fostering interdisciplinary innovation, hackathons, and industry-ready project teams.',
+        tagline: 'Connect. Collaborate. Build Better Teams.',
+        website: 'https://mitaoe.ac.in',
+        city: 'Pune',
+        state: 'Maharashtra',
+        country: 'India',
+        approvedDomains: ['mitaoe.ac.in'],
+        registrationPolicy: 'open',
+        studentIdRequired: false,
+        isVerified: true,
+        status: 'active',
+        approvalStatus: 'approved',
+        adminUserId: 'u-entity-admin-mitaoe',
+        settings: {
+          maxTeamSize: 5,
+          allowTeamCreation: true,
+          allowExternalCompetitions: false,
+          requireOfficialEmailOtp: false,
+        },
+        createdBy: 'u-admin',
+        createdAt: now(),
+        updatedAt: now(),
+      },
+      {
+        _id: 'ent-nexustech',
+        name: 'NexusTech Labs',
+        slug: 'nexustech-labs',
+        category: 'company',
+        logoUrl: '',
+        description: 'Enterprise AI and cloud product engineering company running internal innovation sprints and talent hackathons.',
+        tagline: 'Connect. Collaborate. Build Better Teams.',
+        website: 'https://nexustech.io',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        country: 'India',
+        approvedDomains: ['nexustech.io', 'nexustech.com'],
+        registrationPolicy: 'open',
+        studentIdRequired: false,
+        isVerified: true,
+        status: 'active',
+        approvalStatus: 'approved',
+        adminUserId: 'u-entity-admin-nexustech',
+        settings: {
+          maxTeamSize: 5,
+          allowTeamCreation: true,
+          allowExternalCompetitions: false,
+          requireOfficialEmailOtp: false,
+        },
+        createdBy: 'u-admin',
+        createdAt: now(),
+        updatedAt: now(),
+      },
+      {
+        _id: 'ent-openbuild',
+        name: 'OpenBuild Innovation Guild',
+        slug: 'openbuild-innovation-guild',
+        category: 'organization',
+        logoUrl: '',
+        description: 'National developer and social impact community organizing civic tech, Web3, and AI builder cohorts.',
+        tagline: 'Connect. Collaborate. Build Better Teams.',
+        website: 'https://openbuild.org',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        approvedDomains: ['openbuild.org'],
+        registrationPolicy: 'open',
+        studentIdRequired: false,
+        isVerified: true,
+        status: 'active',
+        approvalStatus: 'approved',
+        adminUserId: 'u-entity-admin-openbuild',
+        settings: {
+          maxTeamSize: 5,
+          allowTeamCreation: true,
+          allowExternalCompetitions: false,
+          requireOfficialEmailOtp: false,
+        },
+        createdBy: 'u-admin',
+        createdAt: now(),
+        updatedAt: now(),
+      }
+    );
+    changed = true;
+  }
+
+  // Ensure demo Entity Admin accounts exist for seeded entities
+  const bcrypt = require('bcryptjs');
+  const ensureEntityAdmin = (id, name, email, entityId, entityCategory) => {
+    if (!db.users.find((u) => u._id === id || u.email === email)) {
+      db.users.push({
+        _id: id,
+        name,
+        email,
+        password: bcrypt.hashSync('demo123', 10),
+        role: 'entity_admin',
+        entityId,
+        entityCategory,
+        avatar: 'https://i.pravatar.cc/100?img=60',
+        bio: `Administrator for ${entityId}`,
+        skills: [],
+        certificates: [],
+        quizScores: [],
+        reliabilityScore: 95,
+        totalReviews: 0,
+        averageRating: 0,
+        isVerified: true,
+        registrationApprovalStatus: 'approved',
+        accountStatus: 'active',
+        createdAt: now(),
+      });
+      changed = true;
+    }
+  };
+  ensureEntityAdmin('u-entity-admin-mitaoe', 'MITAOE Entity Admin', 'entityadmin@mitaoe.ac.in', 'ent-mitaoe', 'institute');
+  ensureEntityAdmin('u-entity-admin-nexustech', 'NexusTech Entity Admin', 'admin@nexustech.io', 'ent-nexustech', 'company');
+  ensureEntityAdmin('u-entity-admin-openbuild', 'OpenBuild Entity Admin', 'admin@openbuild.org', 'ent-openbuild', 'organization');
+
+  const defaultEntityId = db.entities[0]?._id || 'ent-mitaoe';
+
+  // Ensure existing users have entityId / registrationApprovalStatus populated (Super Admin stays global null)
+  (db.users || []).forEach((u) => {
+    const isSuper = u.role === 'admin' || u.role === 'super_admin';
+    if (!isSuper && !u.entityId) {
+      u.entityId = defaultEntityId;
+      u.entityCategory = u.entityCategory || 'institute';
+      changed = true;
+    }
+    if (!u.registrationApprovalStatus) {
+      u.registrationApprovalStatus = 'approved';
+      changed = true;
+    }
+  });
 
   if (db.settings.length === 0) {
     db.settings.push({
@@ -212,6 +375,13 @@ function ensureSchemaMigration() {
   const defaultCompId = db.competitions[0]?._id || 'comp-default';
   const problemCompMap = new Map();
 
+  (db.competitions || []).forEach((c) => {
+    if (!c.entityId) {
+      c.entityId = defaultEntityId;
+      changed = true;
+    }
+  });
+
   (db.problems || []).forEach((p) => {
     if (!p.competitionId) {
       p.competitionId = defaultCompId;
@@ -219,6 +389,10 @@ function ensureSchemaMigration() {
     }
     if (!p.organizer) {
       p.organizer = primaryOrgId;
+      changed = true;
+    }
+    if (!p.entityId) {
+      p.entityId = defaultEntityId;
       changed = true;
     }
     problemCompMap.set(p._id, p.competitionId);
@@ -230,6 +404,10 @@ function ensureSchemaMigration() {
       t.competitionId = inferredComp;
       changed = true;
     }
+    if (!t.entityId) {
+      t.entityId = defaultEntityId;
+      changed = true;
+    }
   });
 
   (db.submissions || []).forEach((s) => {
@@ -238,6 +416,19 @@ function ensureSchemaMigration() {
       s.competitionId = inferredComp;
       changed = true;
     }
+    if (!s.entityId) {
+      s.entityId = defaultEntityId;
+      changed = true;
+    }
+  });
+
+  ['reviews', 'assessments', 'tasks', 'messages', 'notifications'].forEach((col) => {
+    (db[col] || []).forEach((item) => {
+      if (!item.entityId) {
+        item.entityId = defaultEntityId;
+        changed = true;
+      }
+    });
   });
 
   // Ensure each organizer user tracks competitions they own or are assigned to
@@ -410,6 +601,24 @@ async function persist() {
           PlatformSetting.bulkWrite(
             db.settings.map((s) => ({
               updateOne: { filter: { _id: s._id }, update: { $set: s }, upsert: true },
+            }))
+          ),
+        db.entities.length &&
+          Entity.bulkWrite(
+            db.entities.map((e) => ({
+              updateOne: { filter: { _id: e._id }, update: { $set: e }, upsert: true },
+            }))
+          ),
+        db.entityRequests.length &&
+          EntityRequest.bulkWrite(
+            db.entityRequests.map((er) => ({
+              updateOne: { filter: { _id: er._id }, update: { $set: er }, upsert: true },
+            }))
+          ),
+        db.otpVerifications.length &&
+          OtpVerification.bulkWrite(
+            db.otpVerifications.map((o) => ({
+              updateOne: { filter: { _id: o._id }, update: { $set: o }, upsert: true },
             }))
           ),
       ].filter(Boolean);
