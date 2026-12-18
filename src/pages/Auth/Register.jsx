@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useEntity } from '../../context/EntityContext';
 import { authApi, errMsg, healthApi, resolveFileUrl } from '../../services/api';
+import BrandLogo from '../../components/ui/BrandLogo';
+import ImageUpload from '../../components/ui/ImageUpload';
 import {
   UsersRound,
   Sparkles,
@@ -36,6 +38,7 @@ export default function Register() {
     password: '',
     confirmPassword: '',
     role: 'member',
+    avatar: '',
     github: '',
     // Official email (optional unless policy === 'official_email_required')
     officialEmail: '',
@@ -219,6 +222,7 @@ export default function Register() {
         confirmPassword: form.confirmPassword,
         role: form.role,
         entityId: entity._id,
+        avatar: form.avatar || '',
         officialEmail: form.officialEmail.trim() || '',
         officialEmailVerificationToken: otpToken || '',
         github: form.github.trim(),
@@ -283,10 +287,7 @@ export default function Register() {
       <div className="hidden lg:flex flex-col justify-between p-10 bg-[#0F172A] text-white relative overflow-hidden">
         <div>
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6C63FF] to-[#4F46E5] flex items-center justify-center">
-              <UsersRound className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-[18px]">TeamMatch</span>
+            <BrandLogo size="md" wordmarkClassName="text-[18px] text-white" />
           </Link>
         </div>
 
@@ -389,6 +390,18 @@ export default function Register() {
             <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
               Personal Details
             </div>
+            <ImageUpload
+              aspectRatio="avatar"
+              label="Profile Photo (Optional)"
+              hint="Upload JPG, PNG, or WEBP up to 5 MB. Leave empty if you prefer no photo."
+              value={form.avatar}
+              onChange={(url) => setForm((prev) => ({ ...prev, avatar: url }))}
+              onUpload={async (file, onProgress) => {
+                const res = await authApi.uploadRegisterPhoto(file, onProgress);
+                return res.avatar || res.url;
+              }}
+              onRemove={() => setForm((prev) => ({ ...prev, avatar: '' }))}
+            />
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-[11.5px] font-semibold">Full Name *</label>

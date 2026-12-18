@@ -3,6 +3,7 @@ const { db, save, uid, now } = require('../data/store');
 const { generateToken, asyncHandler } = require('../utils/generateToken');
 const { createNotification } = require('../utils/notify');
 const { recordAudit } = require('../utils/audit');
+const { storageService } = require('../services/storageService');
 const { findEntity, isSuperAdmin, isEmailDomainAllowed } = require('../middleware/tenant');
 const {
   sendOfficialEmailOtp,
@@ -82,6 +83,27 @@ const verifyOfficialOtp = asyncHandler(async (req, res) => {
   res.json(result);
 });
 
+/**
+ * POST /api/auth/upload-photo
+ * Optional profile photo upload during account registration (5 MB max, JPG/PNG/WEBP)
+ */
+const uploadRegisterPhoto = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'Please select an image file to upload.' });
+  }
+  try {
+    storageService.validateImageFile(req.file);
+  } catch (err) {
+    return res.status(400).json({ message: err.message });
+  }
+  const saved = await storageService.processUpload(req.file, 'avatars');
+  res.status(200).json({
+    avatar: saved.url,
+    url: saved.url,
+    provider: saved.provider,
+  });
+});
+
 const register = asyncHandler(async (req, res) => {
   const {
     name,
@@ -94,6 +116,8 @@ const register = asyncHandler(async (req, res) => {
     officialEmail = '',
     officialEmailVerificationToken = '',
     github = '',
+    avatar = '',
+    profilePicture = '',
     skills,
     interests,
     // Category-specific profile fields
@@ -250,7 +274,8 @@ const register = asyncHandler(async (req, res) => {
     officialEmailVerifiedAt,
     registrationApprovalStatus: regApprovalStatus,
     entityProfile: profileData,
-    avatar: `https://i.pravatar.cc/100?img=${(db.users.length % 60) + 1}`,
+    avatar: String(avatar || profilePicture || '').trim(),
+    profilePicture: String(profilePicture || avatar || '').trim(),
     bio: '',
     github: String(github || '').trim(),
     linkedin: '',
@@ -373,4 +398,4 @@ const me = asyncHandler(async (req, res) => {
   res.json(user ? sanitize(user) : req.user);
 });
 
-module.exports = { register, login, me, sendOfficialOtp, verifyOfficialOtp };
+module.exports = { register, login, me, sendOfficialOtp, verifyOfficialOtp, uploadRegisterPhoto };

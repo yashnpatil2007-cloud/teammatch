@@ -25,13 +25,6 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
-const TABS = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard, to: '/dashboard/entity-admin' },
-  { key: 'approvals', label: 'Pending Approvals', icon: UserCheck, to: '/dashboard/entity-admin/approvals' },
-  { key: 'users', label: 'Entity Users', icon: Users, to: '/dashboard/entity-admin/users' },
-  { key: 'settings', label: 'Entity Settings', icon: Settings, to: '/dashboard/entity-admin/settings' },
-];
-
 const tabFromPath = (path) => {
   const seg = path.split('/').filter(Boolean).pop();
   return ['approvals', 'users', 'settings'].includes(seg) ? seg : 'overview';
@@ -220,29 +213,6 @@ export default function EntityAdminDashboard() {
             <RefreshCw className="w-4 h-4" /> Refresh
           </Button>
         </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            to={t.to}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold border transition ${
-              tab === t.key
-                ? 'bg-[var(--text-primary)] text-[var(--background)] border-transparent'
-                : 'bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <t.icon className="w-4 h-4" />
-            {t.label}
-            {t.key === 'approvals' && pendingUsers.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-bold">
-                {pendingUsers.length}
-              </span>
-            )}
-          </Link>
-        ))}
       </div>
 
       {msg && (

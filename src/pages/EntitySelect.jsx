@@ -20,6 +20,7 @@ import { entityApi, errMsg, resolveFileUrl } from '../services/api';
 import { useEntity } from '../context/EntityContext';
 import { Modal, Field, inputCls } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
+import BrandLogo from '../components/ui/BrandLogo';
 
 const CATEGORY_META = {
   organization: {
@@ -154,12 +155,9 @@ export default function EntitySelect() {
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Categories
             </Link>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6C63FF] to-[#4F46E5] flex items-center justify-center">
-                <UsersRound className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-extrabold text-[16px] hidden sm:inline">TeamMatch</span>
-            </div>
+            <Link to="/" className="flex items-center gap-2">
+              <BrandLogo size="sm" wordmarkClassName="text-[16px] hidden sm:inline" />
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">

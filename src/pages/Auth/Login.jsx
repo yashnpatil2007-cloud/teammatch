@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useEntity } from '../../context/EntityContext';
 import { errMsg, healthApi, resolveFileUrl } from '../../services/api';
+import BrandLogo from '../../components/ui/BrandLogo';
 import {
   UsersRound,
   Eye,
@@ -91,10 +92,7 @@ export default function Login() {
       <div className="hidden lg:flex flex-col justify-between p-10 bg-gradient-to-br from-[#6C63FF] via-[#4F46E5] to-[#2563EB] text-white relative overflow-hidden">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center">
-              <UsersRound className="w-5 h-5 text-[#6C63FF]" />
-            </div>
-            <span className="font-bold text-[18px]">TeamMatch</span>
+            <BrandLogo size="md" wordmarkClassName="text-[18px] text-white" />
           </Link>
           {selectedEntity && (
             <button

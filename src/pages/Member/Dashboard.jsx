@@ -45,16 +45,6 @@ import {
 } from 'lucide-react';
 import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer } from 'recharts';
 
-const MEMBER_TABS = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard, to: '/dashboard/member' },
-  { key: 'my-teams', label: 'My Teams', icon: Users, to: '/dashboard/member/my-teams' },
-  { key: 'invitations', label: 'Invitations', icon: Inbox, to: '/dashboard/member/invitations' },
-  { key: 'requests', label: 'Join Requests', icon: Send, to: '/dashboard/member/requests' },
-  { key: 'workspace', label: 'Team Workspace', icon: Briefcase, to: '/dashboard/member/workspace' },
-  { key: 'tasks', label: 'My Tasks', icon: CheckSquare, to: '/dashboard/member/tasks' },
-  { key: 'profile', label: 'Profile & Docs', icon: User, to: '/dashboard/member/profile' },
-];
-
 const memberTabFromPath = (path) => {
   const seg = path.split('/').filter(Boolean).pop();
   return ['my-teams', 'invitations', 'requests', 'workspace', 'tasks', 'profile'].includes(seg) ? seg : 'overview';
@@ -520,26 +510,6 @@ export default function MemberDashboard() {
             <Pencil className="w-4 h-4" /> Edit Profile
           </Button>
         </div>
-      </div>
-
-      {/* Role Sub-Navigation */}
-      <div className="flex flex-wrap gap-2">
-        {MEMBER_TABS.map((it) => (
-          <Link
-            key={it.key}
-            to={it.to}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold border ${
-              tab === it.key
-                ? 'bg-[var(--text-primary)] text-[var(--background)] border-transparent'
-                : 'bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <it.icon className="w-3.5 h-3.5" /> {it.label}
-            {it.key === 'invitations' && incomingInvites.length > 0 && (
-              <span className="px-1.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">{incomingInvites.length}</span>
-            )}
-          </Link>
-        ))}
       </div>
 
       {/* Notifications */}

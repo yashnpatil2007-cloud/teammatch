@@ -23,6 +23,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import BrandLogo from '../ui/BrandLogo';
 
 const adminNav = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard/admin' },
@@ -105,14 +106,16 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
 
   const content = (
     <div className="flex h-full w-[260px] flex-col bg-[var(--card)] border-r border-[var(--border)]">
-      <div className="h-[64px] flex items-center gap-2.5 px-6 border-b border-[var(--border)]">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-strong)] flex items-center justify-center shrink-0">
-          <UsersRound className="w-5 h-5 text-white" />
+      <div className="min-h-[68px] flex items-center justify-between gap-2 px-5 py-3 border-b border-[var(--border)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BrandLogo size="md" showWordmark={false} />
+          <div className="min-w-0">
+            <div className="font-extrabold text-[16px] leading-tight text-[var(--text-primary)]">TeamMatch</div>
+            <div className="mt-0.5 inline-flex items-center text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--text-primary)] text-[var(--background)] uppercase tracking-wider">
+              {roleLabel}
+            </div>
+          </div>
         </div>
-        <span className="font-bold text-[16px] text-[var(--text-primary)] truncate">TeamMatch</span>
-        <span className="ml-auto text-[9px] font-bold px-2 py-1 rounded-full bg-[var(--text-primary)] text-[var(--background)] uppercase tracking-wider shrink-0">
-          {roleLabel}
-        </span>
         {onCloseMobile && (
           <button
             onClick={onCloseMobile}

@@ -15,17 +15,6 @@ import {
 
 const TEAM_ROLE_OPTIONS = ['Leader', 'Frontend', 'Backend', 'Full Stack', 'AI / ML', 'UI / UX', 'Data / Research', 'DevOps', 'Presenter', 'Member'];
 
-const LEADER_TABS = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard, to: '/dashboard/leader' },
-  { key: 'create', label: 'Create Team', icon: Plus, to: '/dashboard/leader/create' },
-  { key: 'teams', label: 'My Teams', icon: UsersRound, to: '/dashboard/leader/teams' },
-  { key: 'invitations', label: 'Invitations', icon: Send, to: '/dashboard/leader/invitations' },
-  { key: 'requests', label: 'Join Requests', icon: Inbox, to: '/dashboard/leader/requests' },
-  { key: 'workspace', label: 'Workspace', icon: Briefcase, to: '/dashboard/leader/workspace' },
-  { key: 'tasks', label: 'Tasks', icon: CheckSquare, to: '/dashboard/leader/tasks' },
-  { key: 'submissions', label: 'Submissions', icon: FileCheck, to: '/dashboard/leader/submissions' },
-];
-
 const leaderTabFromPath = (path) => {
   const seg = path.split('/').filter(Boolean).pop();
   return ['create', 'teams', 'invitations', 'requests', 'workspace', 'tasks', 'submissions'].includes(seg) ? seg : 'overview';
@@ -386,27 +375,6 @@ export default function LeaderDashboard() {
           <Button variant="ghost" onClick={load}><RefreshCw className="w-4 h-4" /> Refresh</Button>
           <Link to="/dashboard/matching"><Button variant="gradient"><UsersRound className="w-4 h-4" /> Find Members</Button></Link>
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {LEADER_TABS.map((it) => (
-          <Link
-            key={it.key}
-            to={it.to}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-[12px] font-semibold border ${
-              tab === it.key
-                ? 'bg-[var(--text-primary)] text-[var(--background)] border-transparent'
-                : 'bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <it.icon className="w-3.5 h-3.5" /> {it.label}
-            {it.key === 'requests' && incomingRequests.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px] font-bold">
-                {incomingRequests.length}
-              </span>
-            )}
-          </Link>
-        ))}
       </div>
 
       {msg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[12px] text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300">{msg}</div>}

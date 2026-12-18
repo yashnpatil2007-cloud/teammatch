@@ -19,6 +19,7 @@ import {
 import { healthApi } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 import { Sun, Moon } from 'lucide-react';
+import BrandLogo from '../components/ui/BrandLogo';
 
 const CATEGORIES = [
   {
@@ -107,13 +108,7 @@ export default function LandingCategorySelect() {
       <header className="sticky top-0 z-40 bg-[var(--background)]/85 backdrop-blur-xl border-b border-[var(--border)]">
         <div className="max-w-[1220px] mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6C63FF] to-[#4F46E5] flex items-center justify-center shadow-sm">
-              <UsersRound className="w-[18px] h-[18px] text-white" />
-            </div>
-            <span className="text-[19px] font-extrabold tracking-tight">TeamMatch</span>
-            <span className="hidden sm:inline-flex text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-md bg-[var(--text-primary)] text-[var(--background)]">
-              SaaS
-            </span>
+            <BrandLogo size="md" wordmarkClassName="text-[19px]" badge="SaaS" />
           </Link>
 
           <div className="flex items-center gap-2.5 sm:gap-3">

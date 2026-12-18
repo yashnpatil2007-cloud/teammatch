@@ -14,16 +14,6 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 
 const COLORS = ['#6C63FF', '#60A5FA', '#22C55E', '#F59E0B', '#EF4444', '#8B5CF6'];
 
-const ORG_TABS = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard, to: '/dashboard/organizer' },
-  { key: 'competitions', label: 'Competitions', icon: Trophy, to: '/dashboard/organizer/competitions' },
-  { key: 'problems', label: 'Problem Statements', icon: FileText, to: '/dashboard/organizer/problems' },
-  { key: 'teams', label: 'Participating Teams', icon: UsersRound, to: '/dashboard/organizer/teams' },
-  { key: 'submissions', label: 'Submissions', icon: FileCheck, to: '/dashboard/organizer/submissions' },
-  { key: 'judging', label: 'Judging', icon: Scale, to: '/dashboard/organizer/judging' },
-  { key: 'results', label: 'Results', icon: Award, to: '/dashboard/organizer/results' },
-];
-
 const orgTabFromPath = (path) => {
   const seg = path.split('/').filter(Boolean).pop();
   if (seg === 'create-competition') return 'create-competition';
@@ -139,25 +129,6 @@ export default function OrganizerDashboard() {
           </Link>
           <Button variant="gradient" onClick={openNew}><Plus className="w-4 h-4" /> New Problem</Button>
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {ORG_TABS.map((it) => {
-          const active = tab === it.key || (tab === 'create-competition' && it.key === 'competitions');
-          return (
-            <Link
-              key={it.key}
-              to={it.to}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold border ${
-                active
-                  ? 'bg-[var(--text-primary)] text-[var(--background)] border-transparent'
-                  : 'bg-[var(--card)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <it.icon className="w-4 h-4" /> {it.label}
-            </Link>
-          );
-        })}
       </div>
 
       {err && <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[12px] text-red-600">{err}</div>}

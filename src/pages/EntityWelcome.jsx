@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { entityApi, errMsg, resolveFileUrl } from '../services/api';
 import { useEntity } from '../context/EntityContext';
+import BrandLogo from '../components/ui/BrandLogo';
 
 const VERIFIED_LABELS = {
   institute: 'Verified Institution',
@@ -125,7 +126,7 @@ export default function EntityWelcome() {
         <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--text-secondary)]">
           <span>Powered by</span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--text-primary)] font-extrabold">
-            <UsersRound className="w-3.5 h-3.5 text-[#6C63FF]" /> TeamMatch
+            <BrandLogo size="sm" wordmarkClassName="text-[12.5px]" />
           </span>
         </div>
       </header>

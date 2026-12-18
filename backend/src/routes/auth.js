@@ -1,8 +1,10 @@
 const express = require('express');
-const { register, login, me, sendOfficialOtp, verifyOfficialOtp } = require('../controllers/authController');
+const { register, login, me, sendOfficialOtp, verifyOfficialOtp, uploadRegisterPhoto } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
+const { uploadAvatar } = require('../middleware/upload');
 const router = express.Router();
 
+router.post('/upload-photo', uploadAvatar.single('photo'), uploadRegisterPhoto);
 router.post('/send-official-otp', sendOfficialOtp);
 router.post('/verify-official-otp', verifyOfficialOtp);
 router.post('/register', register);

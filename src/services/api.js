@@ -50,6 +50,14 @@ export const authApi = {
   me: () => API.get('/auth/me').then((r) => r.data),
   sendOfficialOtp: (email, entityId) => API.post('/auth/send-official-otp', { email, entityId }).then((r) => r.data),
   verifyOfficialOtp: (email, entityId, otp) => API.post('/auth/verify-official-otp', { email, entityId, otp }).then((r) => r.data),
+  uploadRegisterPhoto: (file, onUploadProgress) => {
+    const fd = new FormData();
+    fd.append('photo', file);
+    return API.post('/auth/upload-photo', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
+    }).then((r) => r.data);
+  },
 };
 
 export const entityApi = {
