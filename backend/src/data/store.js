@@ -167,7 +167,7 @@ async function loadFromMongo() {
   db.entities = entList || [];
   db.entityRequests = ereqList || [];
   db.otpVerifications = otpList || [];
-  ensureSchemaMigration();
+  return ensureSchemaMigration();
 }
 
 /**
@@ -485,8 +485,11 @@ async function initStore() {
   const wantMongo = process.env.USE_MONGO === 'true' && !!process.env.MONGO_URI;
   if (wantMongo && mongoose.connection.readyState === 1) {
     try {
-      await loadFromMongo();
+      const migrated = await loadFromMongo();
       state.mode = 'mongo';
+      if (migrated) {
+        await persist();
+      }
       console.log('Datastore: Native MongoDB collections (persistent)');
       return;
     } catch (e) {

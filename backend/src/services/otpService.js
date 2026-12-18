@@ -90,13 +90,15 @@ async function sendOfficialEmailOtp({ email, entity }) {
     console.log(`[TeamMatch OTP] ${cleanEmail} (${entity.name}) => ${otpCode}`);
   }
 
-  const exposePreview = deliveredVia !== 'smtp' && process.env.NODE_ENV !== 'production';
+  const exposePreview = deliveredVia !== 'smtp' && (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_PREVIEW === 'true');
 
   return {
     message:
       deliveredVia === 'smtp'
         ? `A 6-digit verification OTP has been sent to ${cleanEmail}.`
-        : `OTP generated for ${cleanEmail}. (SMTP not configured on server; use the verification code provided in dev preview.)`,
+        : exposePreview
+        ? `OTP generated for ${cleanEmail}. (SMTP not configured on server; use the verification code provided in dev preview.)`
+        : `Server SMTP email delivery is not configured in production. Leave Official Email blank if optional, or configure SMTP_HOST/SMTP_USER/SMTP_PASS.`,
     email: cleanEmail,
     entityId: entity._id,
     expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
