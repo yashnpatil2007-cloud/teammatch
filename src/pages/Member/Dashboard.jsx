@@ -103,7 +103,11 @@ export default function MemberDashboard() {
       const url = await userApi.fetchSecureDocumentUrl(raw);
       setPreviewUrl(url);
     } catch {
-      setPreviewUrl(resolveFileUrl(raw));
+      if (!String(raw).includes('/uploads/certificates/') && !String(raw).includes('/uploads/resumes/')) {
+        setPreviewUrl(resolveFileUrl(raw));
+      } else {
+        setPreviewUrl('');
+      }
     } finally {
       setPreviewLoading(false);
     }

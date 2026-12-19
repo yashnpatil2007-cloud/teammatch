@@ -75,7 +75,11 @@ export default function CertificatesPanel({ certs = [], reload }) {
       const url = await userApi.fetchSecureDocumentUrl(raw);
       setPreviewUrl(url);
     } catch {
-      setPreviewUrl(resolveFileUrl(raw));
+      if (!String(raw).includes('/uploads/certificates/') && !String(raw).includes('/uploads/resumes/')) {
+        setPreviewUrl(resolveFileUrl(raw));
+      } else {
+        setPreviewUrl('');
+      }
     } finally {
       setPreviewLoading(false);
     }
@@ -393,7 +397,12 @@ export default function CertificatesPanel({ certs = [], reload }) {
               {previewLoading ? (
                 <div className="text-[12px] text-[var(--text-secondary)]">Loading secure document preview...</div>
               ) : !previewUrl ? (
-                <div className="text-[12px] text-red-500">Unable to load document preview.</div>
+                <div className="p-6 text-center space-y-1.5">
+                  <div className="text-[13px] font-bold text-red-500">Document file unavailable on server</div>
+                  <p className="text-[12px] text-[var(--text-secondary)] max-w-md">
+                    This uploaded file could not be retrieved (files uploaded before persistent cloud storage may be cleared when the backend server restarts). Ask the user to re-upload the document.
+                  </p>
+                </div>
               ) : previewCert.fileName &&
               (previewCert.fileName.toLowerCase().endsWith('.jpg') ||
                 previewCert.fileName.toLowerCase().endsWith('.jpeg') ||

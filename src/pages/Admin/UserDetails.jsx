@@ -129,7 +129,11 @@ export default function AdminUserDetails() {
       const secureUrl = await userApi.fetchSecureDocumentUrl(rawUrl);
       setPreviewUrl(secureUrl);
     } catch {
-      setPreviewUrl(resolveFileUrl(rawUrl));
+      if (!String(rawUrl).includes('/uploads/certificates/') && !String(rawUrl).includes('/uploads/resumes/')) {
+        setPreviewUrl(resolveFileUrl(rawUrl));
+      } else {
+        setPreviewUrl('');
+      }
     } finally {
       setPreviewLoading(false);
     }
