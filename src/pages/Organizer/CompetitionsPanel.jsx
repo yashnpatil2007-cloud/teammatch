@@ -30,6 +30,8 @@ const EMPTY_FORM = {
   endDate: '',
   teamSizeMin: 2,
   teamSizeMax: 5,
+  prizePool: '',
+  isOpen: true,
   status: 'draft',
 };
 
@@ -107,6 +109,8 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
       endDate: c.endDate ? c.endDate.slice(0, 10) : '',
       teamSizeMin: c.teamSizeMin ?? 2,
       teamSizeMax: c.teamSizeMax ?? 5,
+      prizePool: c.prizePool || '',
+      isOpen: Boolean(c.isOpen || c.visibility === 'open'),
       status: c.status || 'draft',
     });
     setFormOpen(true);
@@ -332,6 +336,11 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
                   <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase ${STATUS_BADGE[c.status] || STATUS_BADGE.draft}`}>
                     {c.status || 'draft'}
                   </span>
+                  {c.isOpen && (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-[#6C63FF] border border-[#6C63FF]/30 uppercase">
+                      Open Hackathon
+                    </span>
+                  )}
                   {c.resultsPublished && (
                     <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30">
                       Results Published
@@ -354,6 +363,13 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {c.isOpen && c.status !== 'draft' && (
+                  <Link to={`/hackathons/${c._id}`}>
+                    <Button size="sm" variant="ghost">
+                      <Eye className="w-3.5 h-3.5" /> Public Page
+                    </Button>
+                  </Link>
+                )}
                 <Button size="sm" variant="ghost" onClick={() => openEdit(c)}>
                   <Pencil className="w-3.5 h-3.5" /> Edit
                 </Button>
@@ -473,6 +489,9 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
             }}
           />
           <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Prize Pool (Optional)">
+              <input value={form.prizePool} onChange={(e) => setForm({ ...form, prizePool: e.target.value })} placeholder="e.g. ₹2,00,000 + Swags" className={inputCls} />
+            </Field>
             <Field label="Status">
               <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className={inputCls}>
                 <option value="draft">Draft</option>
@@ -482,6 +501,20 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
               </select>
             </Field>
           </div>
+          <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-[#6C63FF]/25 bg-[#6C63FF]/5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!!form.isOpen}
+              onChange={(e) => setForm({ ...form, isOpen: e.target.checked })}
+              className="mt-1 accent-[#6C63FF]"
+            />
+            <div className="text-[12.5px]">
+              <div className="font-bold text-[var(--text-primary)]">List on Open Hackathons Page (Public — Like Unstop)</div>
+              <div className="text-[11.5px] text-[var(--text-secondary)]">
+                Allow students, builders, and teams from any college or company to discover this published event on <strong>/hackathons</strong>.
+              </div>
+            </div>
+          </label>
           <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
             <Button type="button" variant="ghost" onClick={() => setFormOpen(false)}>Cancel</Button>
             <Button type="submit" variant="gradient" disabled={saving}>

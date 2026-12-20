@@ -8,6 +8,8 @@ import DashboardLayout from './components/dashboard/Layout';
 const LandingCategorySelect = lazy(() => import('./pages/LandingCategorySelect'));
 const EntitySelect = lazy(() => import('./pages/EntitySelect'));
 const EntityWelcome = lazy(() => import('./pages/EntityWelcome'));
+const OpenHackathons = lazy(() => import('./pages/OpenHackathons'));
+const HackathonDetail = lazy(() => import('./pages/HackathonDetail'));
 const Landing = lazy(() => import('./pages/Landing'));
 const Login = lazy(() => import('./pages/Auth/Login'));
 const Register = lazy(() => import('./pages/Auth/Register'));
@@ -89,6 +91,8 @@ export default function App(){
                 <Route path="/" element={<LandingCategorySelect/>} />
                 <Route path="/explore/:category" element={<EntitySelect/>} />
                 <Route path="/entity/:slug" element={<EntityWelcome/>} />
+                <Route path="/hackathons" element={<OpenHackathons/>} />
+                <Route path="/hackathons/:id" element={<HackathonDetail/>} />
                 <Route path="/platform" element={<Landing/>} />
                 <Route path="/login" element={<Login/>} />
                 <Route path="/register" element={<Register/>} />

@@ -106,6 +106,7 @@ export const problemApi = {
 
 export const competitionApi = {
   list: (params) => API.get('/competitions', { params }).then((r) => Array.isArray(r.data) ? r.data : (r.data?.competitions || [])),
+  listOpen: (params) => API.get('/competitions', { params: { ...params, open: 'true' } }).then((r) => Array.isArray(r.data) ? r.data : (r.data?.competitions || [])),
   get: (id) => API.get(`/competitions/${id}`).then((r) => r.data),
   create: (payload) => API.post('/competitions', payload).then((r) => r.data),
   update: (id, payload) => API.put(`/competitions/${id}`, payload).then((r) => r.data),

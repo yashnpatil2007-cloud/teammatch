@@ -33,13 +33,26 @@ const enrichCompetition = (comp) => {
     (s) => s.competitionId === comp._id || problemIds.has(s.problem) || teamIds.has(s.team)
   );
   const orgUser = (db.users || []).find((u) => u._id === comp.organizer);
+  const entity = comp.entityId ? (db.entities || []).find((e) => String(e._id) === String(comp.entityId)) : null;
   const assignedUsers = (comp.assignedOrganizers || [])
     .map((oid) => (db.users || []).find((u) => u._id === oid))
     .filter(Boolean)
     .map((u) => ({ _id: u._id, name: u.name, email: u.email, avatar: u.avatar }));
+  const isOpenEvent = Boolean(
+    comp.isOpen ||
+      comp.visibility === 'open' ||
+      (comp.eligibility || '').toLowerCase().includes('open')
+  );
 
   return {
     ...comp,
+    isOpen: isOpenEvent,
+    prizePool: comp.prizePool || '',
+    entityName: entity?.name || '',
+    entitySlug: entity?.slug || '',
+    entityCategory: entity?.category || '',
+    entityLogoUrl: entity?.logoUrl || '',
+    entityVerified: Boolean(entity?.isVerified && entity?.approvalStatus === 'approved'),
     problemCount: problems.length,
     teamCount: teams.length,
     submissionCount: submissions.length,
@@ -59,24 +72,36 @@ const enrichCompetition = (comp) => {
 /**
  * GET /api/competitions
  * Public / role-scoped list of competitions
+ * Supports ?open=true for public Unstop-style Open Hackathons directory
  */
 const listCompetitions = asyncHandler(async (req, res) => {
-  const { mine, status, q } = req.query;
+  const { mine, status, q, open } = req.query;
   let list = [...(db.competitions || [])];
 
-  const scopedEntityId = req.user ? getScopedEntityId(req) : (req.query.entityId || null);
-  if (scopedEntityId) {
-    list = list.filter((c) => String(c.entityId || '') === String(scopedEntityId));
-  }
+  if (open === 'true') {
+    list = list.filter((c) => {
+      if (c.status === 'draft') return false;
+      return Boolean(
+        c.isOpen ||
+          c.visibility === 'open' ||
+          (c.eligibility || '').toLowerCase().includes('open')
+      );
+    });
+  } else {
+    const scopedEntityId = req.user ? getScopedEntityId(req) : (req.query.entityId || null);
+    if (scopedEntityId) {
+      list = list.filter((c) => String(c.entityId || '') === String(scopedEntityId));
+    }
 
-  const user = req.user || null;
-  if (!user || (!isSuperAdmin(user) && !['organizer', 'entity_admin'].includes(user.role))) {
-    list = list.filter((c) => c.status !== 'draft');
-  } else if (user.role === 'organizer') {
-    if (mine === 'true') {
-      list = list.filter((c) => isAssignedOrganizer(c, user));
-    } else {
-      list = list.filter((c) => c.status !== 'draft' || isAssignedOrganizer(c, user));
+    const user = req.user || null;
+    if (!user || (!isSuperAdmin(user) && !['organizer', 'entity_admin'].includes(user.role))) {
+      list = list.filter((c) => c.status !== 'draft');
+    } else if (user.role === 'organizer') {
+      if (mine === 'true') {
+        list = list.filter((c) => isAssignedOrganizer(c, user));
+      } else {
+        list = list.filter((c) => c.status !== 'draft' || isAssignedOrganizer(c, user));
+      }
     }
   }
 
@@ -103,7 +128,12 @@ const listCompetitions = asyncHandler(async (req, res) => {
 const getCompetition = asyncHandler(async (req, res) => {
   const comp = (db.competitions || []).find((c) => c._id === req.params.id);
   if (!comp) return res.status(404).json({ message: 'Competition not found' });
-  if (req.user && !checkEntityAccess(req, res, comp, 'competition')) return;
+  const isOpenEvent = Boolean(
+    comp.isOpen ||
+      comp.visibility === 'open' ||
+      (comp.eligibility || '').toLowerCase().includes('open')
+  );
+  if (req.user && !isOpenEvent && !checkEntityAccess(req, res, comp, 'competition')) return;
 
   if (comp.status === 'draft' && (!req.user || !isAssignedOrganizer(comp, req.user))) {
     return res.status(403).json({ message: 'Access denied: draft competition is restricted to assigned organizers and admins' });
@@ -131,6 +161,8 @@ const createCompetition = asyncHandler(async (req, res) => {
     rules = '',
     eligibility = 'Open to verified university students and builders',
     category = 'Innovation Challenge',
+    prizePool = '',
+    isOpen = false,
     registrationStart,
     registrationEnd,
     startDate,
@@ -177,6 +209,9 @@ const createCompetition = asyncHandler(async (req, res) => {
     rules: String(rules || '').trim(),
     eligibility: String(eligibility || '').trim(),
     category: String(category || 'Innovation Challenge').trim(),
+    prizePool: String(prizePool || '').trim(),
+    isOpen: Boolean(isOpen),
+    visibility: isOpen ? 'open' : 'entity',
     registrationStart: registrationStart || null,
     registrationEnd: registrationEnd || null,
     startDate: startDate || null,
@@ -239,6 +274,8 @@ const updateCompetition = asyncHandler(async (req, res) => {
     'rules',
     'eligibility',
     'category',
+    'prizePool',
+    'isOpen',
     'registrationStart',
     'registrationEnd',
     'startDate',
@@ -250,6 +287,10 @@ const updateCompetition = asyncHandler(async (req, res) => {
   editable.forEach((field) => {
     if (req.body[field] !== undefined) comp[field] = req.body[field];
   });
+  if (req.body.isOpen !== undefined) {
+    comp.isOpen = Boolean(req.body.isOpen);
+    comp.visibility = comp.isOpen ? 'open' : 'entity';
+  }
   if (comp.teamSizeMin !== undefined && comp.teamSizeMax !== undefined) {
     comp.teamSizeMin = Math.max(1, Number(comp.teamSizeMin) || 1);
     comp.teamSizeMax = Math.max(comp.teamSizeMin, Number(comp.teamSizeMax) || comp.teamSizeMin);

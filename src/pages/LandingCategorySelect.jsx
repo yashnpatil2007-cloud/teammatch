@@ -15,6 +15,7 @@ import {
   Phone,
   Send,
   Layers,
+  Trophy,
 } from 'lucide-react';
 import { healthApi } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
@@ -120,6 +121,12 @@ export default function LandingCategorySelect() {
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
+            <Link
+              to="/hackathons"
+              className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-bold px-3.5 py-2 rounded-full bg-[#6C63FF]/10 text-[#6C63FF] hover:bg-[#6C63FF]/15 transition"
+            >
+              <Trophy className="w-3.5 h-3.5" /> Open Hackathons
+            </Link>
             <button
               type="button"
               onClick={() => setContactOpen((v) => !v)}
@@ -233,6 +240,50 @@ export default function LandingCategorySelect() {
               );
             })}
           </div>
+
+          {/* 4th Option: Open Hackathons & Public Events (Unstop-style) */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.24 }}
+            onClick={() => navigate('/hackathons')}
+            className="mt-6 group relative overflow-hidden rounded-[24px] bg-gradient-to-r from-[#6C63FF] via-[#4F46E5] to-[#0EA5E9] text-white p-6 sm:p-8 shadow-[0_14px_40px_rgba(79,70,229,0.22)] hover:shadow-[0_20px_50px_rgba(79,70,229,0.34)] transition-all cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+          >
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+                <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm border border-white/25">
+                  04 • Public Events
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-400/25 border border-emerald-200/30">
+                  Open to Everyone • Like Unstop
+                </span>
+              </div>
+              <h2 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight flex items-center gap-2.5">
+                <Trophy className="w-6 h-6 shrink-0" />
+                Open Hackathons &amp; Competitions
+              </h2>
+              <p className="text-[13.5px] sm:text-[14.5px] text-white/90 leading-relaxed">
+                Don&apos;t need a private workspace? Browse live public hackathons across colleges, organizations, and companies — explore problem statements, form AI-matched teams, and compete from anywhere.
+              </p>
+              <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-[12px] font-semibold text-white/90">
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" /> Public microsite pages</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" /> Cross-campus team formation</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" /> Verified prizes &amp; results</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate('/hackathons');
+              }}
+              className="px-7 py-3.5 rounded-2xl bg-white text-[#4F46E5] font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-md group-hover:scale-[1.02] transition-transform shrink-0 cursor-pointer"
+            >
+              <span>Explore Open Hackathons</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          </motion.div>
 
           {/* Enterprise Capability Strip */}
           <div className="mt-14 grid sm:grid-cols-3 gap-4">
