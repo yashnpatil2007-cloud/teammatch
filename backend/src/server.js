@@ -31,6 +31,8 @@ const allowedOrigins = configuredOrigins.length > 0
       ? [
           'https://teammatch-app.netlify.app',
           'https://teammatch.netlify.app',
+          'https://aiteammatch.vercel.app',
+          'https://teammatch-saas.vercel.app',
           'https://teammatch.vercel.app',
           'https://teammatch-app.vercel.app',
         ]
@@ -46,7 +48,7 @@ app.use(
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
-      const isTeamMatchVercel = /^https:\/\/teammatch(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+      const isTeamMatchVercel = /^https:\/\/(?:ai)?teammatch(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
       const isAllowed =
         allowedOrigins.includes(origin) ||
         isTeamMatchVercel ||

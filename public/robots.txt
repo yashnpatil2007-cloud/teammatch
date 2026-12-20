@@ -7,4 +7,4 @@ Allow: /platform
 Disallow: /dashboard/
 Disallow: /api/
 
-Sitemap: https://teammatch-saas.vercel.app/sitemap.xml
+Sitemap: https://aiteammatch.vercel.app/sitemap.xml
