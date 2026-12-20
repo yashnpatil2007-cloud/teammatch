@@ -398,4 +398,175 @@ const me = asyncHandler(async (req, res) => {
   res.json(user ? sanitize(user) : req.user);
 });
 
-module.exports = { register, login, me, sendOfficialOtp, verifyOfficialOtp, uploadRegisterPhoto };
+/**
+ * GET /api/auth/providers
+ * Public endpoint reporting which social auth providers are configured on backend
+ */
+const getAuthProviders = asyncHandler(async (_req, res) => {
+  res.json({
+    google: Boolean(process.env.GOOGLE_CLIENT_ID),
+    microsoft: Boolean(process.env.MICROSOFT_CLIENT_ID),
+    phone: false,
+  });
+});
+
+/**
+ * POST /api/auth/oauth
+ * Verifies Google (idToken or accessToken) or Microsoft (accessToken) server-side,
+ * logs in existing users (with tenant checks), or registers new Member/Leader users.
+ */
+const oauthLogin = asyncHandler(async (req, res) => {
+  const { provider, idToken, accessToken, entityId, role = 'member' } = req.body || {};
+  if (!['google', 'microsoft'].includes(provider)) {
+    return res.status(400).json({ message: 'Unsupported OAuth provider. Use google or microsoft.' });
+  }
+  if (!idToken && !accessToken) {
+    return res.status(400).json({ message: 'OAuth token is required.' });
+  }
+
+  let verifiedEmail = '';
+  let verifiedName = '';
+
+  if (provider === 'google') {
+    if (idToken) {
+      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+      if (!r.ok) {
+        return res.status(401).json({ message: 'Invalid or expired Google ID token.' });
+      }
+      const info = await r.json();
+      if (process.env.GOOGLE_CLIENT_ID && info.aud !== process.env.GOOGLE_CLIENT_ID) {
+        return res.status(401).json({ message: 'Google token audience mismatch.' });
+      }
+      if (info.email_verified !== 'true' && info.email_verified !== true) {
+        return res.status(401).json({ message: 'Google email is not verified.' });
+      }
+      verifiedEmail = String(info.email || '').trim().toLowerCase();
+      verifiedName = String(info.name || verifiedEmail.split('@')[0] || 'User').trim();
+    } else {
+      const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!r.ok) {
+        return res.status(401).json({ message: 'Invalid or expired Google access token.' });
+      }
+      const info = await r.json();
+      if (!info.email) {
+        return res.status(401).json({ message: 'Google account did not return an email address.' });
+      }
+      verifiedEmail = String(info.email).trim().toLowerCase();
+      verifiedName = String(info.name || verifiedEmail.split('@')[0] || 'User').trim();
+    }
+  } else if (provider === 'microsoft') {
+    if (!accessToken) {
+      return res.status(400).json({ message: 'Microsoft accessToken is required.' });
+    }
+    const r = await fetch('https://graph.microsoft.com/v1.0/me', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!r.ok) {
+      return res.status(401).json({ message: 'Invalid or expired Microsoft access token.' });
+    }
+    const info = await r.json();
+    verifiedEmail = String(info.mail || info.userPrincipalName || '').trim().toLowerCase();
+    if (!verifiedEmail || !verifiedEmail.includes('@')) {
+      return res.status(401).json({ message: 'Microsoft account did not return a valid email address.' });
+    }
+    verifiedName = String(info.displayName || verifiedEmail.split('@')[0] || 'User').trim();
+  }
+
+  if (!verifiedEmail) {
+    return res.status(401).json({ message: 'Could not verify email from OAuth provider.' });
+  }
+
+  let user = (db.users || []).find((u) => u.email === verifiedEmail);
+  let isNewUser = false;
+
+  if (user) {
+    const status = user.accountStatus || 'active';
+    if (status === 'suspended' || status === 'deactivated') {
+      return res.status(403).json({ message: `Your account has been ${status}. Contact an administrator.` });
+    }
+    const regStatus = user.registrationApprovalStatus || 'approved';
+    if (regStatus === 'pending') {
+      return res.status(403).json({ message: 'Your registration is pending approval by your Entity Administrator.' });
+    }
+    if (regStatus === 'rejected') {
+      return res.status(403).json({ message: 'Your registration was declined.' });
+    }
+    if (!isSuperAdmin(user) && entityId && String(user.entityId || '') !== String(entityId)) {
+      const targetEntity = findEntity(entityId);
+      return res.status(403).json({
+        message: `This account does not belong to ${targetEntity?.name || 'the selected entity'}. Please login via your registered entity portal.`,
+      });
+    }
+  } else {
+    const safeRole = role === 'leader' ? 'leader' : 'member';
+    const targetEntity = entityId
+      ? findEntity(entityId)
+      : (db.entities || []).find((e) => e._id === 'ent-mitaoe' && e.status === 'active') ||
+        (db.entities || []).find((e) => e.status === 'active' && e.approvalStatus === 'approved' && e.registrationPolicy === 'open') ||
+        null;
+
+    if (entityId && !targetEntity) {
+      return res.status(404).json({ message: 'Selected entity not found.' });
+    }
+    if (targetEntity && (targetEntity.status !== 'active' || targetEntity.approvalStatus !== 'approved')) {
+      return res.status(403).json({ message: `${targetEntity.name} is currently unavailable.` });
+    }
+
+    const requiresAdminApproval = targetEntity?.registrationPolicy === 'admin_approval_required';
+    const randomPass = uid() + uid();
+    const hashedPassword = await bcrypt.hash(randomPass, 10);
+
+    user = {
+      _id: 'u-' + uid().slice(0, 10),
+      name: verifiedName,
+      email: verifiedEmail,
+      mobile: '',
+      password: hashedPassword,
+      role: safeRole,
+      oauthProvider: provider,
+      entityId: targetEntity ? targetEntity._id : null,
+      entityCategory: targetEntity ? targetEntity.category : '',
+      college: targetEntity?.category === 'institute' ? targetEntity.name : '',
+      course: '',
+      year: '',
+      branch: '',
+      officialEmail: '',
+      officialEmailVerified: false,
+      registrationApprovalStatus: requiresAdminApproval ? 'pending' : 'approved',
+      entityProfile: {},
+      avatar: '',
+      profilePicture: '',
+      bio: '',
+      github: '',
+      linkedin: '',
+      skills: [],
+      interests: [],
+      certificates: [],
+      quizScores: [],
+      reliabilityScore: 75,
+      totalReviews: 0,
+      averageRating: 0,
+      isVerified: true,
+      accountStatus: 'active',
+      createdAt: now(),
+    };
+
+    db.users.push(user);
+    save();
+    isNewUser = true;
+
+    if (requiresAdminApproval && targetEntity) {
+      return res.status(201).json({
+        pendingApproval: true,
+        message: `Account created via ${provider === 'google' ? 'Google' : 'Microsoft'}. Your registration is pending approval by the ${targetEntity.name} Entity Administrator.`,
+        user: sanitize(user),
+      });
+    }
+  }
+
+  return res.json({ ...authPayload(user), isNewUser });
+});
+
+module.exports = { register, login, me, sendOfficialOtp, verifyOfficialOtp, uploadRegisterPhoto, getAuthProviders, oauthLogin };

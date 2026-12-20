@@ -47,6 +47,8 @@ export const resolveFileUrl = (url) => {
 export const authApi = {
   login: (email, password, entityId) => API.post('/auth/login', { email, password, entityId }).then((r) => r.data),
   register: (payload) => API.post('/auth/register', payload).then((r) => r.data),
+  oauth: (payload) => API.post('/auth/oauth', payload).then((r) => r.data),
+  providers: () => API.get('/auth/providers').then((r) => r.data),
   me: () => API.get('/auth/me').then((r) => r.data),
   sendOfficialOtp: (email, entityId) => API.post('/auth/send-official-otp', { email, entityId }).then((r) => r.data),
   verifyOfficialOtp: (email, entityId, otp) => API.post('/auth/verify-official-otp', { email, entityId, otp }).then((r) => r.data),

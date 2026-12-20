@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useEntity } from '../../context/EntityContext';
 import { authApi, errMsg, healthApi, resolveFileUrl } from '../../services/api';
 import BrandLogo from '../../components/ui/BrandLogo';
+import SocialAuthButtons from '../../components/auth/SocialAuthButtons';
 import {
   UsersRound,
   Sparkles,
@@ -370,6 +371,24 @@ export default function Register() {
               </button>
             ))}
           </div>
+
+          {/* Unstop-style Social Sign Up */}
+          <SocialAuthButtons
+            entityId={entity._id}
+            role={form.role}
+            dividerLabel="or sign up with email"
+            onSuccess={(res) => {
+              if (res?.pendingApproval) {
+                setPendingApprovalState(res);
+                return;
+              }
+              if (res?.isNewUser) {
+                nav('/dashboard/profile?onboarding=1');
+                return;
+              }
+              nav(res?.role === 'leader' ? '/dashboard/leader' : '/dashboard/member');
+            }}
+          />
 
           {/* Account Credentials */}
           <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3.5">

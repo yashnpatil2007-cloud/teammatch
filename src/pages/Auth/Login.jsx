@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useEntity } from '../../context/EntityContext';
 import { errMsg, healthApi, resolveFileUrl } from '../../services/api';
 import BrandLogo from '../../components/ui/BrandLogo';
+import SocialAuthButtons from '../../components/auth/SocialAuthButtons';
 import {
   UsersRound,
   Eye,
@@ -229,6 +230,25 @@ export default function Login() {
             </p>
           </div>
 
+          {/* Unstop-style Social Login (Member & Team Leader only) */}
+          {!isAdminMode && !isOrganizerMode && (
+            <SocialAuthButtons
+              entityId={selectedEntity?._id}
+              role={email === 'leader@demo.com' ? 'leader' : 'member'}
+              onSuccess={(u) => {
+                if (u?.pendingApproval) {
+                  setErr(u.message || 'Your registration is pending Entity Admin approval.');
+                  return;
+                }
+                if (u?.isNewUser) {
+                  nav('/dashboard/profile?onboarding=1');
+                  return;
+                }
+                nav(roleDestination(u.role));
+              }}
+            />
+          )}
+
           {/* Demo Account Quick Switchers */}
           <div className="flex flex-wrap gap-2">
             {demoAccounts.map((b) => (
@@ -320,15 +340,21 @@ export default function Login() {
             )}
           </button>
 
-          <div className="text-center text-[13px] text-[var(--text-secondary)]">
-            New to {selectedEntity ? selectedEntity.name : 'TeamMatch'}?{' '}
-            <Link
-              to={selectedEntity?.slug ? `/register?entity=${selectedEntity.slug}` : '/'}
-              className="font-semibold text-[var(--text-primary)] underline"
-            >
-              {selectedEntity ? 'Create Account' : 'Select Your Entity to Sign Up'}
-            </Link>
-          </div>
+          {!isAdminMode && !isOrganizerMode && (
+            <div className="text-center text-[13px] text-[var(--text-secondary)]">
+              New to {selectedEntity ? selectedEntity.name : 'TeamMatch'}?{' '}
+              <Link
+                to={selectedEntity?.slug ? `/register?entity=${selectedEntity.slug}` : '/'}
+                className="font-semibold text-[var(--text-primary)] underline"
+              >
+                {selectedEntity ? 'Create Account' : 'Select Your Entity to Sign Up'}
+              </Link>
+            </div>
+          )}
+
+          <p className="text-center text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            By signing in, you agree to TeamMatch&apos;s Terms of Service and Privacy Policy.
+          </p>
         </form>
       </div>
     </div>

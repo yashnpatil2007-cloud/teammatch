@@ -44,6 +44,21 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  const oauthLogin = useCallback(async (payload) => {
+    setLoading(true);
+    try {
+      const data = await authApi.oauth(payload);
+      if (data?.token && !data?.pendingApproval) {
+        persist(data);
+        setUser(data);
+        setToken(data.token);
+      }
+      return data;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       const data = await authApi.me();
@@ -75,7 +90,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, refresh, logout, loading, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, token, login, register, oauthLogin, refresh, logout, loading, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

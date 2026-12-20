@@ -30,3 +30,7 @@ services:
         value: us-east-1
       - key: CLOUDINARY_URL
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
