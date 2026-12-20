@@ -10,7 +10,8 @@ import { problemApi, teamApi, submissionApi, errMsg, resolveFileUrl } from '../.
 import { useAuth } from '../../context/AuthContext';
 import {
   UsersRound, Plus, BarChart3, RefreshCw, Check, X, Settings, Trash2,
-  UserMinus, UserPlus, LayoutDashboard, Send, Inbox, Briefcase, CheckSquare, FileCheck, Shield, ExternalLink
+  UserMinus, UserPlus, LayoutDashboard, Send, Inbox, Briefcase, CheckSquare, FileCheck, Shield, ExternalLink,
+  Copy, Link2, Share2
 } from 'lucide-react';
 
 const TEAM_ROLE_OPTIONS = ['Leader', 'Frontend', 'Backend', 'Full Stack', 'AI / ML', 'UI / UX', 'Data / Research', 'DevOps', 'Presenter', 'Member'];
@@ -534,6 +535,52 @@ export default function LeaderDashboard() {
                         <span className="text-[var(--text-secondary)]">Match {t.matchPercentage || 0}%</span>
                         {t.missingSkills?.length ? <span className="text-amber-600">Missing: {t.missingSkills.join(', ')}</span> : <span className="text-emerald-600">All skills covered</span>}
                       </div>
+
+                      {t.inviteCode && (
+                        <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#6C63FF]/8 border border-[#6C63FF]/20 text-[11px]">
+                          <span className="font-semibold text-[var(--text-secondary)]">Invite Code:</span>
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[#6C63FF]/30 font-mono font-extrabold text-[#6C63FF] tracking-wider">
+                            {t.inviteCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(t.inviteCode);
+                                setMsg(`Invite code ${t.inviteCode} copied!`);
+                                setTimeout(() => setMsg(''), 2500);
+                              } catch {}
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--surface)] font-semibold cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" /> Copy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const link = `${window.location.origin}/dashboard/teams?join=${encodeURIComponent(t.inviteCode)}`;
+                              try {
+                                await navigator.clipboard.writeText(link);
+                                setMsg(`Join link copied for ${t.name}!`);
+                                setTimeout(() => setMsg(''), 2500);
+                              } catch {}
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--surface)] font-semibold cursor-pointer"
+                          >
+                            <Link2 className="w-3 h-3" /> Copy Link
+                          </button>
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(
+                              `Join my team "${t.name}" on TeamMatch!\nInvite Code: ${t.inviteCode}\nLink: ${window.location.origin}/dashboard/teams?join=${t.inviteCode}`
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 hover:bg-emerald-500/25 font-semibold"
+                          >
+                            <Share2 className="w-3 h-3" /> WhatsApp
+                          </a>
+                        </div>
+                      )}
 
                       {/* Teammates Squad Roster Strip */}
                       <div className="pt-2 border-t border-[var(--border)] space-y-2">
