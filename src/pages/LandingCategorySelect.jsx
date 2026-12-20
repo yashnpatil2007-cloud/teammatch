@@ -21,6 +21,7 @@ import { healthApi } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 import { Sun, Moon } from 'lucide-react';
 import BrandLogo from '../components/ui/BrandLogo';
+import { setPageSeo } from '../utils/seo';
 
 const CATEGORIES = [
   {
@@ -75,6 +76,11 @@ export default function LandingCategorySelect() {
 
   useEffect(() => {
     healthApi.check().catch(() => {});
+    setPageSeo({
+      title: 'TeamMatch — AI-Powered Team Formation & Open Hackathons',
+      description:
+        'Connect. Collaborate. Build Better Teams. Choose Organization, Institute, Company, or explore live Open Hackathons powered by TeamMatch AI.',
+    });
   }, []);
 
   const handleContactSubmit = async (e) => {

@@ -20,6 +20,7 @@ import {
 import { entityApi, errMsg, resolveFileUrl } from '../services/api';
 import { useEntity } from '../context/EntityContext';
 import BrandLogo from '../components/ui/BrandLogo';
+import { setPageSeo } from '../utils/seo';
 
 const VERIFIED_LABELS = {
   institute: 'Verified Institution',
@@ -60,6 +61,10 @@ export default function EntityWelcome() {
         if (!active) return;
         setEntity(data);
         selectEntity(data);
+        setPageSeo({
+          title: `${data.name} — TeamMatch Workspace`,
+          description: data.description || `Join ${data.name} on TeamMatch to connect, collaborate, and build better teams.`,
+        });
       })
       .catch((e) => {
         if (!active) return;

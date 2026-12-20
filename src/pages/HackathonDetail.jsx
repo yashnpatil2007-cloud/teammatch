@@ -18,6 +18,7 @@ import {
 import { competitionApi, errMsg, resolveFileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from '../components/ui/BrandLogo';
+import { setPageSeo } from '../utils/seo';
 
 const formatDate = (d) => {
   if (!d) return 'TBA';
@@ -46,7 +47,13 @@ export default function HackathonDetail() {
     competitionApi
       .get(id)
       .then((data) => {
-        if (active) setComp(data);
+        if (active) {
+          setComp(data);
+          setPageSeo({
+            title: `${data.title} — Open Hackathon | TeamMatch`,
+            description: (data.description || 'Explore rules, problem statements, and team registration on TeamMatch.').slice(0, 155),
+          });
+        }
       })
       .catch((e) => {
         if (active) setErr(errMsg(e));

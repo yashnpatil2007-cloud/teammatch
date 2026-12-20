@@ -21,6 +21,7 @@ import {
 import { competitionApi, errMsg, resolveFileUrl } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 import BrandLogo from '../components/ui/BrandLogo';
+import { setPageSeo } from '../utils/seo';
 
 const STATUS_BADGES = {
   published: { label: 'Open for Registration', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' },
@@ -60,6 +61,11 @@ export default function OpenHackathons() {
   };
 
   useEffect(() => {
+    setPageSeo({
+      title: 'Open Hackathons & Competitions — TeamMatch',
+      description:
+        'Discover live open hackathons and innovation challenges across India. Browse problem statements, form AI-matched teams, and compete on TeamMatch.',
+    });
     load();
   }, [statusFilter]); // eslint-disable-line
 
