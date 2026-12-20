@@ -6,7 +6,9 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Field, inputCls } from '../../components/ui/Modal';
 import UserProfileModal from '../../components/ui/UserProfileModal';
 import { entityAdminApi, errMsg, resolveFileUrl } from '../../services/api';
+import { downloadCsv } from '../../utils/exportCsv';
 import {
+  Download,
   Building2,
   Users,
   CheckCircle2,
@@ -400,7 +402,7 @@ export default function EntityAdminDashboard() {
                 className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none"
               />
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {['all', 'member', 'leader', 'organizer', 'entity_admin'].map((r) => (
                 <button
                   key={r}
@@ -415,6 +417,31 @@ export default function EntityAdminDashboard() {
                   {r.replace('_', ' ')}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  const rows = filteredUsers.map((u) => [
+                    u.name || '',
+                    u.email || '',
+                    u.officialEmail || '',
+                    u.officialEmailVerified ? 'Verified' : 'No',
+                    u.role || '',
+                    u.accountStatus || 'active',
+                    u.registrationApprovalStatus || 'approved',
+                    u.entityProfile?.department || u.branch || '',
+                    (u.skills || []).map((s) => s.name || s).join('; '),
+                    u.reliabilityScore ?? '',
+                  ]);
+                  downloadCsv(
+                    `${(entity.slug || 'entity')}-users.csv`,
+                    ['Name', 'Personal Email', 'Official Email', 'Official Verified', 'Role', 'Account Status', 'Approval', 'Department', 'Skills', 'Reliability Score'],
+                    rows
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11.5px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV
+              </button>
             </div>
           </div>
 

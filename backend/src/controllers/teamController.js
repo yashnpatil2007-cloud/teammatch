@@ -43,11 +43,31 @@ const briefUser = (id) => {
   };
 };
 
+const makeInviteCode = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return `TM-${code}`;
+};
+
+const ensureInviteCode = (t) => {
+  if (!t) return '';
+  if (!t.inviteCode) {
+    let code = makeInviteCode();
+    while ((db.teams || []).some((x) => x.inviteCode === code)) code = makeInviteCode();
+    t.inviteCode = code;
+    save();
+  }
+  return t.inviteCode;
+};
+
 const populateTeam = (t) => {
   if (!t) return t;
   const problem = findProblem(t.problem);
+  const inviteCode = ensureInviteCode(t);
   return {
     ...t,
+    inviteCode,
     problem: problem
       ? {
           _id: problem._id,
@@ -186,6 +206,7 @@ const createTeam = asyncHandler(async (req, res) => {
     competitionId: resolvedCompId,
     leader: req.user._id,
     leaderName: leaderUser?.name,
+    inviteCode: makeInviteCode(),
     members: [req.user._id],
     memberRoles: [{ userId: req.user._id, teamRole: 'Team Leader / Coordinator' }],
     invites: [],
@@ -845,6 +866,67 @@ const deleteTeamLogoHandler = asyncHandler(async (req, res) => {
   });
 });
 
+const joinByCode = asyncHandler(async (req, res) => {
+  const rawCode = String(req.body?.inviteCode || req.body?.code || '').trim().toUpperCase();
+  if (!rawCode) {
+    return res.status(400).json({ message: 'Invite code is required.' });
+  }
+  const normalized = rawCode.startsWith('TM-') ? rawCode : `TM-${rawCode}`;
+  const team = (db.teams || []).find(
+    (t) => t.inviteCode && (t.inviteCode.toUpperCase() === rawCode || t.inviteCode.toUpperCase() === normalized)
+  );
+  if (!team) {
+    return res.status(404).json({ message: `No team found with invite code "${rawCode}".` });
+  }
+
+  // Cross-entity guard unless competition is open
+  const comp = team.competitionId ? (db.competitions || []).find((c) => c._id === team.competitionId) : null;
+  const isOpenComp = Boolean(comp?.isOpen || comp?.visibility === 'open');
+  if (!isOpenComp && !checkEntityAccess(req, res, team, 'team')) return;
+
+  const userId = String(req.user._id);
+  const members = (team.members || []).map(String);
+  if (members.includes(userId)) {
+    return res.json({ message: `You are already a member of "${team.name}".`, team: populateTeam(team), alreadyMember: true });
+  }
+
+  const problem = findProblem(team.problem);
+  const capacity = getProblemCapacity(problem);
+  if (members.length >= capacity) {
+    return res.status(400).json({ message: `Team "${team.name}" is already full (${members.length}/${capacity}).` });
+  }
+
+  team.members = [...members, userId];
+  team.memberRoles = team.memberRoles || [];
+  if (!team.memberRoles.some((mr) => String(mr.userId) === userId)) {
+    team.memberRoles.push({ userId, teamRole: 'Member' });
+  }
+  // Resolve any pending invite/request for this user
+  (team.invites || []).forEach((inv) => {
+    if (String(inv.user) === userId && (inv.status === 'pending' || inv.status === 'requested')) {
+      inv.status = 'accepted';
+    }
+  });
+  recompute(team);
+  team.updatedAt = now();
+  save();
+
+  createNotification({
+    recipient: team.leader,
+    sender: userId,
+    type: 'join_accepted',
+    title: 'New Member Joined via Invite Code',
+    message: `${req.user.name} joined your team "${team.name}" using invite code ${team.inviteCode}.`,
+    link: `/dashboard/teams/${team._id}/workspace`,
+    entityId: team.entityId,
+  });
+
+  res.status(200).json({
+    message: `Successfully joined team "${team.name}"!`,
+    team: populateTeam(team),
+  });
+});
+
 module.exports = {
   getTeams,
   getMine,
@@ -860,6 +942,7 @@ module.exports = {
   invite,
   requestJoin,
   respondInvite,
+  joinByCode,
   uploadTeamLogoHandler,
   uploadStandaloneTeamLogo,
   deleteTeamLogoHandler,

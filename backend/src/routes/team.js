@@ -14,6 +14,7 @@ const {
   invite,
   requestJoin,
   respondInvite,
+  joinByCode,
   uploadTeamLogoHandler,
   uploadStandaloneTeamLogo,
   deleteTeamLogoHandler,
@@ -39,6 +40,7 @@ router.get('/', protect, getTeams);
 router.get('/mine', protect, getMine);
 router.get('/match', protect, authorize('leader'), match);
 router.post('/', protect, authorize('leader'), createTeam);
+router.post('/join-by-code', protect, joinByCode);
 router.post('/upload-logo', protect, authorize('leader'), uploadTeamLogo.single('logo'), uploadStandaloneTeamLogo);
 router.put('/admin/:teamId/moderate', protect, authorize('admin'), adminModerateTeam);
 router.get('/:teamId', protect, getOne);

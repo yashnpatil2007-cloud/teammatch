@@ -115,6 +115,9 @@ export const competitionApi = {
   publishResults: (id, payload) => API.post(`/competitions/${id}/results`, payload).then((r) => r.data),
   teams: (id) => API.get(`/competitions/${id}/teams`).then((r) => Array.isArray(r.data) ? r.data : (r.data?.teams || [])),
   remove: (id, force = false) => API.delete(`/competitions/${id}${force ? '?force=true' : ''}`).then((r) => r.data),
+  addDiscussion: (id, payload) => API.post(`/competitions/${id}/discussions`, payload).then((r) => r.data),
+  replyDiscussion: (id, postId, payload) => API.post(`/competitions/${id}/discussions/${postId}/reply`, payload).then((r) => r.data),
+  updateFaqs: (id, faqs) => API.put(`/competitions/${id}/faqs`, { faqs }).then((r) => r.data),
   uploadBanner: (formData, onProgress) =>
     API.post('/competitions/upload-banner', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -152,6 +155,7 @@ export const teamApi = {
   analyze: (teamId) => API.get(`/teams/${teamId}/analyze`).then((r) => r.data),
   invite: (teamId, userId) => API.post(`/teams/${teamId}/invite`, { userId }).then((r) => r.data),
   respond: (teamId, userId, action) => API.post(`/teams/${teamId}/respond`, { userId, action }).then((r) => r.data),
+  joinByCode: (inviteCode) => API.post('/teams/join-by-code', { inviteCode }).then((r) => r.data),
   workspace: (teamId) => API.get(`/teams/${teamId}/workspace`).then((r) => r.data),
   createTask: (teamId, payload) => API.post(`/teams/${teamId}/tasks`, payload).then((r) => r.data),
   updateTask: (teamId, taskId, payload) => API.put(`/teams/${teamId}/tasks/${taskId}`, payload).then((r) => r.data),

@@ -5,7 +5,9 @@ import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
 import { competitionApi, errMsg, resolveFileUrl } from '../../services/api';
+import { downloadCsv } from '../../utils/exportCsv';
 import {
+  Download,
   Trophy, Plus, Pencil, Users, Scale, Award, CheckCircle2,
   AlertTriangle, RefreshCw, Calendar, Eye, EyeOff, Trash2
 } from 'lucide-react';
@@ -32,6 +34,8 @@ const EMPTY_FORM = {
   teamSizeMax: 5,
   prizePool: '',
   isOpen: true,
+  rounds: [],
+  faqs: [],
   status: 'draft',
 };
 
@@ -111,6 +115,14 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
       teamSizeMax: c.teamSizeMax ?? 5,
       prizePool: c.prizePool || '',
       isOpen: Boolean(c.isOpen || c.visibility === 'open'),
+      rounds: Array.isArray(c.rounds)
+        ? c.rounds.map((r) => ({
+            ...r,
+            startDate: r.startDate ? String(r.startDate).slice(0, 10) : '',
+            endDate: r.endDate ? String(r.endDate).slice(0, 10) : '',
+          }))
+        : [],
+      faqs: Array.isArray(c.faqs) ? c.faqs : [],
       status: c.status || 'draft',
     });
     setFormOpen(true);
@@ -515,6 +527,168 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
               </div>
             </div>
           </label>
+
+          {/* Multi-Round Competition Stages */}
+          <div className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[12.5px] font-bold">Competition Rounds / Stages (Optional)</div>
+                <div className="text-[11px] text-[var(--text-secondary)]">Structure your hackathon like Unstop (Idea → Prototype → Final Pitch).</div>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      rounds: [
+                        { name: 'Round 1: Idea & PPT Submission', description: 'Submit problem approach, architecture, and proposed solution.', startDate: prev.registrationStart || '', endDate: prev.registrationEnd || '', status: 'active' },
+                        { name: 'Round 2: Prototype Build', description: 'Build working MVP and submit GitHub repo + demo video.', startDate: prev.startDate || '', endDate: prev.endDate || '', status: 'upcoming' },
+                        { name: 'Round 3: Final Pitch & Demo', description: 'Live presentation and Q&A before the judging panel.', startDate: prev.endDate || '', endDate: prev.endDate || '', status: 'upcoming' },
+                      ],
+                    }))
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-[#6C63FF]/10 text-[#6C63FF] text-[11px] font-bold cursor-pointer"
+                >
+                  Load 3-Round Preset
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      rounds: [...(prev.rounds || []), { name: '', description: '', startDate: '', endDate: '', status: 'upcoming' }],
+                    }))
+                  }
+                  className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-bold cursor-pointer"
+                >
+                  + Add Round
+                </button>
+              </div>
+            </div>
+            {(form.rounds || []).map((r, i) => (
+              <div key={i} className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    value={r.name}
+                    onChange={(e) => {
+                      const next = [...form.rounds];
+                      next[i] = { ...next[i], name: e.target.value };
+                      setForm({ ...form, rounds: next });
+                    }}
+                    placeholder={`Round ${i + 1} title`}
+                    className={inputCls + ' flex-1'}
+                  />
+                  <select
+                    value={r.status || 'upcoming'}
+                    onChange={(e) => {
+                      const next = [...form.rounds];
+                      next[i] = { ...next[i], status: e.target.value };
+                      setForm({ ...form, rounds: next });
+                    }}
+                    className="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[12px]"
+                  >
+                    <option value="upcoming">Upcoming</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, rounds: form.rounds.filter((_, idx) => idx !== i) })}
+                    className="text-red-500 p-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <input
+                  value={r.description || ''}
+                  onChange={(e) => {
+                    const next = [...form.rounds];
+                    next[i] = { ...next[i], description: e.target.value };
+                    setForm({ ...form, rounds: next });
+                  }}
+                  placeholder="Round details / deliverables"
+                  className={inputCls}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    value={r.startDate || ''}
+                    onChange={(e) => {
+                      const next = [...form.rounds];
+                      next[i] = { ...next[i], startDate: e.target.value };
+                      setForm({ ...form, rounds: next });
+                    }}
+                    className={inputCls}
+                  />
+                  <input
+                    type="date"
+                    value={r.endDate || ''}
+                    onChange={(e) => {
+                      const next = [...form.rounds];
+                      next[i] = { ...next[i], endDate: e.target.value };
+                      setForm({ ...form, rounds: next });
+                    }}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Competition FAQs */}
+          <div className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[12.5px] font-bold">FAQs (Optional)</div>
+                <div className="text-[11px] text-[var(--text-secondary)]">Answer common participant questions on the public page.</div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({ ...prev, faqs: [...(prev.faqs || []), { question: '', answer: '' }] }))
+                }
+                className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-bold cursor-pointer"
+              >
+                + Add FAQ
+              </button>
+            </div>
+            {(form.faqs || []).map((f, i) => (
+              <div key={i} className="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    value={f.question}
+                    onChange={(e) => {
+                      const next = [...form.faqs];
+                      next[i] = { ...next[i], question: e.target.value };
+                      setForm({ ...form, faqs: next });
+                    }}
+                    placeholder="Question (e.g. Can inter-college teams participate?)"
+                    className={inputCls + ' flex-1'}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, faqs: form.faqs.filter((_, idx) => idx !== i) })}
+                    className="text-red-500 p-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={f.answer}
+                  onChange={(e) => {
+                    const next = [...form.faqs];
+                    next[i] = { ...next[i], answer: e.target.value };
+                    setForm({ ...form, faqs: next });
+                  }}
+                  placeholder="Answer"
+                  className={inputCls}
+                />
+              </div>
+            ))}
+          </div>
+
           <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
             <Button type="button" variant="ghost" onClick={() => setFormOpen(false)}>Cancel</Button>
             <Button type="submit" variant="gradient" disabled={saving}>
@@ -541,6 +715,32 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
             </div>
           ) : (
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rows = compTeams.map((t) => [
+                      t.name || '',
+                      t.inviteCode || '',
+                      t.problem?.title || '',
+                      t.leader?.name || '',
+                      t.leader?.email || '',
+                      t.members?.length || 0,
+                      t.maxSize || 5,
+                      t.coverage || 0,
+                      t.status || '',
+                    ]);
+                    downloadCsv(
+                      `${(teamsModalComp.title || 'competition').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-teams.csv`,
+                      ['Team Name', 'Invite Code', 'Problem', 'Leader', 'Leader Email', 'Members', 'Max Size', 'Skill Coverage (%)', 'Status'],
+                      rows
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11.5px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> Export Teams CSV
+                </button>
+              </div>
               {compTeams.map((t) => (
                 <div key={t._id} className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-wrap items-center justify-between gap-3">
                   <div>

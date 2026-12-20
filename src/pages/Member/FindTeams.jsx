@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
@@ -27,6 +27,10 @@ const CATEGORIES = ['All', 'AI/ML', 'Web3', 'FinTech', 'HealthTech', 'EdTech', '
 
 export default function FindTeams() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [inviteCode, setInviteCode] = useState(() => searchParams.get('join') || '');
+  const [joiningByCode, setJoiningByCode] = useState(false);
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
@@ -201,6 +205,53 @@ export default function FindTeams() {
           <span>{err}</span>
         </div>
       )}
+
+      {/* Join Team via Invite Code */}
+      <Card className="p-4 sm:p-5 border border-[#6C63FF]/25 bg-gradient-to-r from-[#6C63FF]/8 via-transparent to-sky-500/8">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!inviteCode.trim()) return;
+            setJoiningByCode(true);
+            setErr('');
+            setMsg('');
+            try {
+              const res = await teamApi.joinByCode(inviteCode.trim());
+              setMsg(res.message || 'Joined team successfully!');
+              setInviteCode('');
+              await loadTeams();
+              if (res.team?._id) {
+                navigate(`/dashboard/teams/${res.team._id}/workspace`);
+              }
+            } catch (ex) {
+              setErr(errMsg(ex));
+            } finally {
+              setJoiningByCode(false);
+            }
+          }}
+          className="flex flex-col sm:flex-row sm:items-center gap-3"
+        >
+          <div className="flex-1">
+            <div className="text-[13px] font-extrabold text-[var(--text-primary)]">
+              Have a Team Invite Code?
+            </div>
+            <div className="text-[11.5px] text-[var(--text-secondary)]">
+              Paste your Team Leader&apos;s code (e.g. <span className="font-mono font-bold">TM-AB12CD</span>) to join instantly.
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <input
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+              placeholder="TM-XXXXXX"
+              className="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] font-mono uppercase tracking-wider outline-none focus:border-[#6C63FF] w-40"
+            />
+            <Button type="submit" variant="gradient" disabled={joiningByCode || !inviteCode.trim()}>
+              {joiningByCode ? 'Joining...' : 'Join Team'}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Search & Filter Bar */}
       <Card className="p-5 space-y-4">

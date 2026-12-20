@@ -11,6 +11,9 @@ const {
   deleteCompetition,
   uploadCompetitionBanner,
   deleteCompetitionBanner,
+  addDiscussionPost,
+  replyDiscussionPost,
+  updateCompetitionFaqs,
 } = require('../controllers/competitionController');
 const { protect, authorize } = require('../middleware/auth');
 const { uploadBanner } = require('../middleware/upload');
@@ -35,6 +38,9 @@ router.patch('/:id/status', protect, authorize('organizer', 'admin'), updateComp
 router.post('/:id/judges', protect, authorize('organizer', 'admin'), assignJudges);
 router.post('/:id/results', protect, authorize('organizer', 'admin'), publishResults);
 router.get('/:id/teams', protect, authorize('organizer', 'admin'), getCompetitionTeams);
+router.post('/:id/discussions', protect, addDiscussionPost);
+router.post('/:id/discussions/:postId/reply', protect, replyDiscussionPost);
+router.put('/:id/faqs', protect, authorize('organizer', 'admin'), updateCompetitionFaqs);
 router.delete('/:id', protect, authorize('organizer', 'admin'), deleteCompetition);
 
 module.exports = router;

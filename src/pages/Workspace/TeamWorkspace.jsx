@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { Copy, Share2 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
@@ -407,6 +408,50 @@ export default function TeamWorkspace() {
               )}
             </div>
             <h1 className="text-[26px] font-black">{team.name}</h1>
+            {team.inviteCode && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11.5px]">
+                <span className="px-2.5 py-1 rounded-lg bg-[#6C63FF]/10 border border-[#6C63FF]/25 font-mono font-bold text-[#6C63FF]">
+                  Invite Code: {team.inviteCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(team.inviteCode);
+                      setMsg(`Copied invite code ${team.inviteCode}!`);
+                      setTimeout(() => setMsg(''), 2500);
+                    } catch {}
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--card)] font-semibold cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" /> Copy Code
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/dashboard/teams?join=${encodeURIComponent(team.inviteCode)}`;
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      setMsg('Shareable join link copied!');
+                      setTimeout(() => setMsg(''), 2500);
+                    } catch {}
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--card)] font-semibold cursor-pointer"
+                >
+                  <LinkIcon className="w-3 h-3" /> Copy Join Link
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `Join my team "${team.name}" on TeamMatch!\nInvite Code: ${team.inviteCode}\nLink: ${window.location.origin}/dashboard/teams?join=${team.inviteCode}`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 hover:bg-emerald-500/25 font-semibold"
+                >
+                  <Share2 className="w-3 h-3" /> WhatsApp
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Quick Metrics */}

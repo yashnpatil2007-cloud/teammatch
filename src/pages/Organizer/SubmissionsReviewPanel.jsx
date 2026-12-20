@@ -3,7 +3,9 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
 import { submissionApi, errMsg, resolveFileUrl } from '../../services/api';
+import { downloadCsv } from '../../utils/exportCsv';
 import {
+  Download,
   FileCheck,
   Search,
   ExternalLink,
@@ -135,13 +137,39 @@ export default function SubmissionsReviewPanel() {
             Evaluate student team deliveries, grade implementations, request revisions, and issue approvals.
           </p>
         </div>
-        <button
-          onClick={loadSubmissions}
-          className="flex items-center gap-2 text-[12px] font-semibold px-3 py-1.5 rounded-full border border-[var(--border)] hover:bg-[var(--surface)] self-start"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#6C63FF]' : ''}`} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={() => {
+              const rows = filtered.map((s) => [
+                s.team?.name || s.teamName || '',
+                s.problem?.title || '',
+                s.title || '',
+                s.status || '',
+                s.reviews?.[0]?.score ?? '',
+                s.githubUrl || '',
+                s.demoUrl || '',
+                s.presentationUrl || '',
+                s.submittedAt ? new Date(s.submittedAt).toLocaleDateString('en-IN') : '',
+              ]);
+              downloadCsv(
+                'teammatch-submissions.csv',
+                ['Team', 'Problem', 'Project Title', 'Status', 'Score (/100)', 'GitHub URL', 'Demo URL', 'Slides URL', 'Submitted At'],
+                rows
+              );
+            }}
+            className="flex items-center gap-1.5 text-[12px] font-bold px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </button>
+          <button
+            onClick={loadSubmissions}
+            className="flex items-center gap-2 text-[12px] font-semibold px-3 py-1.5 rounded-full border border-[var(--border)] hover:bg-[var(--surface)]"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#6C63FF]' : ''}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {err && (

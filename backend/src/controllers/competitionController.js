@@ -48,6 +48,9 @@ const enrichCompetition = (comp) => {
     ...comp,
     isOpen: isOpenEvent,
     prizePool: comp.prizePool || '',
+    rounds: Array.isArray(comp.rounds) ? comp.rounds : [],
+    faqs: Array.isArray(comp.faqs) ? comp.faqs : [],
+    discussions: Array.isArray(comp.discussions) ? comp.discussions : [],
     entityName: entity?.name || '',
     entitySlug: entity?.slug || '',
     entityCategory: entity?.category || '',
@@ -227,6 +230,28 @@ const createCompetition = asyncHandler(async (req, res) => {
         : [],
     resultsPublished: false,
     winners: [],
+    rounds: Array.isArray(req.body.rounds)
+      ? req.body.rounds
+          .filter((r) => r && String(r.name || '').trim())
+          .map((r, i) => ({
+            _id: r._id || 'rnd-' + uid().slice(0, 6) + i,
+            name: String(r.name).trim(),
+            description: String(r.description || '').trim(),
+            startDate: r.startDate || null,
+            endDate: r.endDate || null,
+            status: ['upcoming', 'active', 'completed'].includes(r.status) ? r.status : 'upcoming',
+          }))
+      : [],
+    faqs: Array.isArray(req.body.faqs)
+      ? req.body.faqs
+          .filter((f) => f && String(f.question || '').trim() && String(f.answer || '').trim())
+          .map((f) => ({
+            _id: f._id || 'faq-' + uid().slice(0, 6),
+            question: String(f.question).trim(),
+            answer: String(f.answer).trim(),
+          }))
+      : [],
+    discussions: [],
     createdBy: req.user._id,
     createdAt: now(),
     updatedAt: now(),
@@ -290,6 +315,27 @@ const updateCompetition = asyncHandler(async (req, res) => {
   if (req.body.isOpen !== undefined) {
     comp.isOpen = Boolean(req.body.isOpen);
     comp.visibility = comp.isOpen ? 'open' : 'entity';
+  }
+  if (Array.isArray(req.body.rounds)) {
+    comp.rounds = req.body.rounds
+      .filter((r) => r && String(r.name || '').trim())
+      .map((r, i) => ({
+        _id: r._id || 'rnd-' + uid().slice(0, 6) + i,
+        name: String(r.name).trim(),
+        description: String(r.description || '').trim(),
+        startDate: r.startDate || null,
+        endDate: r.endDate || null,
+        status: ['upcoming', 'active', 'completed'].includes(r.status) ? r.status : 'upcoming',
+      }));
+  }
+  if (Array.isArray(req.body.faqs)) {
+    comp.faqs = req.body.faqs
+      .filter((f) => f && String(f.question || '').trim() && String(f.answer || '').trim())
+      .map((f) => ({
+        _id: f._id || 'faq-' + uid().slice(0, 6),
+        question: String(f.question).trim(),
+        answer: String(f.answer).trim(),
+      }));
   }
   if (comp.teamSizeMin !== undefined && comp.teamSizeMax !== undefined) {
     comp.teamSizeMin = Math.max(1, Number(comp.teamSizeMin) || 1);
@@ -603,6 +649,76 @@ const deleteCompetitionBanner = asyncHandler(async (req, res) => {
   });
 });
 
+const addDiscussionPost = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ message: 'Message text is required.' });
+  const allowedTags = ['question', 'looking_for_team', 'announcement'];
+  const rawTag = String(req.body?.tag || 'question');
+  const tag = allowedTags.includes(rawTag) ? rawTag : 'question';
+
+  const post = {
+    _id: 'disc-' + uid().slice(0, 8),
+    authorId: req.user._id,
+    authorName: req.user.name,
+    authorRole: req.user.role,
+    text: text.slice(0, 1000),
+    tag,
+    createdAt: now(),
+    replies: [],
+  };
+  comp.discussions = Array.isArray(comp.discussions) ? comp.discussions : [];
+  comp.discussions.unshift(post);
+  comp.updatedAt = now();
+  save();
+  res.status(201).json(post);
+});
+
+const replyDiscussionPost = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  const post = (comp.discussions || []).find((d) => d._id === req.params.postId);
+  if (!post) return res.status(404).json({ message: 'Discussion post not found' });
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ message: 'Reply text is required.' });
+
+  const reply = {
+    _id: 'rep-' + uid().slice(0, 8),
+    authorId: req.user._id,
+    authorName: req.user.name,
+    authorRole: req.user.role,
+    text: text.slice(0, 800),
+    createdAt: now(),
+  };
+  post.replies = Array.isArray(post.replies) ? post.replies : [];
+  post.replies.push(reply);
+  comp.updatedAt = now();
+  save();
+  res.status(201).json(reply);
+});
+
+const updateCompetitionFaqs = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  if (!isAssignedOrganizer(comp, req.user)) {
+    return res.status(403).json({ message: 'Access denied: only assigned organizers or admins can manage FAQs.' });
+  }
+  const faqs = Array.isArray(req.body?.faqs)
+    ? req.body.faqs
+        .filter((f) => f && String(f.question || '').trim() && String(f.answer || '').trim())
+        .map((f) => ({
+          _id: f._id || 'faq-' + uid().slice(0, 6),
+          question: String(f.question).trim(),
+          answer: String(f.answer).trim(),
+        }))
+    : [];
+  comp.faqs = faqs;
+  comp.updatedAt = now();
+  save();
+  res.json({ faqs: comp.faqs });
+});
+
 module.exports = {
   isAssignedOrganizer,
   listCompetitions,
@@ -616,4 +732,7 @@ module.exports = {
   deleteCompetition,
   uploadCompetitionBanner,
   deleteCompetitionBanner,
+  addDiscussionPost,
+  replyDiscussionPost,
+  updateCompetitionFaqs,
 };

@@ -14,6 +14,10 @@ import {
   Gift,
   Rocket,
   AlertCircle,
+  MessageSquare,
+  HelpCircle,
+  Send,
+  Layers,
 } from 'lucide-react';
 import { competitionApi, errMsg, resolveFileUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -39,6 +43,13 @@ export default function HackathonDetail() {
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState('overview');
+  const [discText, setDiscText] = useState('');
+  const [discTag, setDiscTag] = useState('looking_for_team');
+  const [discFilter, setDiscFilter] = useState('all');
+  const [discBusy, setDiscBusy] = useState(false);
+  const [discErr, setDiscErr] = useState('');
+  const [replyTexts, setReplyTexts] = useState({});
+  const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -218,7 +229,10 @@ export default function HackathonDetail() {
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'overview', label: 'Overview & Rules', icon: ShieldCheck },
+            { id: 'rounds', label: `Rounds (${(comp.rounds || []).length})`, icon: Layers },
             { id: 'problems', label: `Problem Statements (${(comp.problems || []).length})`, icon: FileText },
+            { id: 'discussions', label: `Discussions (${(comp.discussions || []).length})`, icon: MessageSquare },
+            { id: 'faqs', label: `FAQs (${(comp.faqs || []).length})`, icon: HelpCircle },
             ...(comp.resultsPublished && comp.winners?.length > 0
               ? [{ id: 'winners', label: 'Winners & Results', icon: Award }]
               : []),
@@ -319,6 +333,242 @@ export default function HackathonDetail() {
                           {s.name || s}
                         </span>
                       ))}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'rounds' && (
+          <div className="space-y-4">
+            {(comp.rounds || []).length === 0 ? (
+              <div className="rounded-[24px] bg-[var(--card)] border border-dashed border-[var(--border)] p-10 text-center text-[13px] text-[var(--text-secondary)]">
+                Detailed competition rounds haven&apos;t been added yet. Check the Overview timeline for key dates.
+              </div>
+            ) : (
+              (comp.rounds || []).map((r, idx) => (
+                <div key={r._id || idx} className="rounded-[24px] bg-[var(--card)] border border-[var(--border)] p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-[16px] shrink-0 ${
+                    r.status === 'active'
+                      ? 'bg-[#6C63FF] text-white'
+                      : r.status === 'completed'
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)]'
+                  }`}>
+                    {idx + 1}
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[17px] font-extrabold">{r.name}</h3>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        r.status === 'active'
+                          ? 'bg-[#6C63FF]/15 text-[#6C63FF]'
+                          : r.status === 'completed'
+                          ? 'bg-emerald-500/15 text-emerald-700'
+                          : 'bg-[var(--surface)] text-[var(--text-secondary)]'
+                      }`}>
+                        {r.status || 'upcoming'}
+                      </span>
+                    </div>
+                    {r.description && <p className="text-[13px] text-[var(--text-secondary)]">{r.description}</p>}
+                  </div>
+                  <div className="text-[12px] font-semibold text-[var(--text-secondary)] shrink-0">
+                    {formatDate(r.startDate)} → {formatDate(r.endDate)}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'discussions' && (
+          <div className="space-y-4">
+            <div className="rounded-[24px] bg-[var(--card)] border border-[var(--border)] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[16px] font-extrabold flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#6C63FF]" /> Discussions &amp; Team Finder
+                </h3>
+                <div className="flex gap-1.5 text-[11px] font-bold">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'looking_for_team', label: 'Looking for Team' },
+                    { id: 'question', label: 'Questions' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setDiscFilter(f.id)}
+                      className={`px-2.5 py-1 rounded-full border cursor-pointer ${
+                        discFilter === f.id
+                          ? 'bg-[var(--text-primary)] text-[var(--background)] border-transparent'
+                          : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {isAuthenticated ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!discText.trim()) return;
+                    setDiscBusy(true);
+                    setDiscErr('');
+                    try {
+                      const post = await competitionApi.addDiscussion(comp._id, { text: discText.trim(), tag: discTag });
+                      setComp((prev) => ({ ...prev, discussions: [post, ...(prev.discussions || [])] }));
+                      setDiscText('');
+                    } catch (ex) {
+                      setDiscErr(errMsg(ex));
+                    } finally {
+                      setDiscBusy(false);
+                    }
+                  }}
+                  className="space-y-2.5"
+                >
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      value={discTag}
+                      onChange={(e) => setDiscTag(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[12px] font-semibold"
+                    >
+                      <option value="looking_for_team">Looking for Team / Members</option>
+                      <option value="question">Question for Organizer</option>
+                      <option value="announcement">General Update</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      value={discText}
+                      onChange={(e) => setDiscText(e.target.value)}
+                      placeholder="e.g. Looking for a UI/UX Designer & Backend dev for AI track..."
+                      className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none focus:border-[#6C63FF]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={discBusy || !discText.trim()}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" /> {discBusy ? 'Posting...' : 'Post'}
+                    </button>
+                  </div>
+                  {discErr && <div className="text-[12px] text-red-500">{discErr}</div>}
+                </form>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[12.5px] flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[var(--text-secondary)]">Sign in to post a team-finder message or ask the organizer a question.</span>
+                  <Link to="/login" className="px-3.5 py-1.5 rounded-full bg-[var(--text-primary)] text-[var(--background)] text-[12px] font-bold">
+                    Sign In
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {(comp.discussions || []).filter((d) => discFilter === 'all' || d.tag === discFilter).length === 0 ? (
+              <div className="rounded-[24px] bg-[var(--card)] border border-dashed border-[var(--border)] p-8 text-center text-[13px] text-[var(--text-secondary)]">
+                No posts yet. Start the conversation or pitch your team!
+              </div>
+            ) : (
+              (comp.discussions || [])
+                .filter((d) => discFilter === 'all' || d.tag === discFilter)
+                .map((d) => (
+                  <div key={d._id} className="rounded-[24px] bg-[var(--card)] border border-[var(--border)] p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-[12.5px]">
+                        <span className="font-extrabold">{d.authorName}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
+                          {d.authorRole}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          d.tag === 'looking_for_team'
+                            ? 'bg-emerald-500/15 text-emerald-700'
+                            : d.tag === 'announcement'
+                            ? 'bg-amber-500/15 text-amber-700'
+                            : 'bg-[#6C63FF]/15 text-[#6C63FF]'
+                        }`}>
+                          {(d.tag || 'question').replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[var(--text-secondary)]">{formatDate(d.createdAt)}</span>
+                    </div>
+                    <p className="text-[13.5px] leading-relaxed">{d.text}</p>
+
+                    {(d.replies || []).length > 0 && (
+                      <div className="pl-4 border-l-2 border-[var(--border)] space-y-2 pt-1">
+                        {d.replies.map((rep) => (
+                          <div key={rep._id} className="text-[12.5px] space-y-0.5">
+                            <span className="font-bold">{rep.authorName}</span>{' '}
+                            <span className="text-[10px] uppercase text-[#6C63FF] font-bold">({rep.authorRole})</span>:{' '}
+                            <span className="text-[var(--text-secondary)]">{rep.text}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isAuthenticated && (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const txt = (replyTexts[d._id] || '').trim();
+                          if (!txt) return;
+                          try {
+                            const rep = await competitionApi.replyDiscussion(comp._id, d._id, { text: txt });
+                            setComp((prev) => ({
+                              ...prev,
+                              discussions: (prev.discussions || []).map((x) =>
+                                x._id === d._id ? { ...x, replies: [...(x.replies || []), rep] } : x
+                              ),
+                            }));
+                            setReplyTexts((prev) => ({ ...prev, [d._id]: '' }));
+                          } catch {}
+                        }}
+                        className="flex gap-2 pt-1"
+                      >
+                        <input
+                          value={replyTexts[d._id] || ''}
+                          onChange={(e) => setReplyTexts((prev) => ({ ...prev, [d._id]: e.target.value }))}
+                          placeholder="Write a reply..."
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[12px] outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11.5px] font-bold hover:bg-[var(--card)] cursor-pointer"
+                        >
+                          Reply
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                ))
+            )}
+          </div>
+        )}
+
+        {tab === 'faqs' && (
+          <div className="space-y-3">
+            {(comp.faqs || []).length === 0 ? (
+              <div className="rounded-[24px] bg-[var(--card)] border border-dashed border-[var(--border)] p-10 text-center text-[13px] text-[var(--text-secondary)]">
+                No FAQs added yet. Have a question? Post it in the Discussions tab!
+              </div>
+            ) : (
+              (comp.faqs || []).map((f, idx) => (
+                <div key={f._id || idx} className="rounded-[20px] bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(openFaqIdx === idx ? -1 : idx)}
+                    className="w-full px-5 py-4 text-left font-bold text-[14px] flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <span>{f.question}</span>
+                    <span className="text-[#6C63FF] text-[18px] leading-none">{openFaqIdx === idx ? '−' : '+'}</span>
+                  </button>
+                  {openFaqIdx === idx && (
+                    <div className="px-5 pb-4 text-[13px] text-[var(--text-secondary)] leading-relaxed border-t border-[var(--border)]/60 pt-3">
+                      {f.answer}
                     </div>
                   )}
                 </div>
