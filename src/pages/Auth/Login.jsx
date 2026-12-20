@@ -19,15 +19,31 @@ import {
 export default function Login() {
   const [searchParams] = useSearchParams();
   const entityParam = searchParams.get('entity');
+  const modeParam = (searchParams.get('mode') || '').toLowerCase();
+  const isOrganizerMode = modeParam === 'organizer';
+  const isAdminMode = modeParam === 'admin' || modeParam === 'entity_admin';
   const { selectedEntity, loadEntity, clearEntity, selectEntity } = useEntity();
 
-  const [email, setEmail] = useState('member@demo.com');
+  const defaultEmail = isOrganizerMode
+    ? 'organizer@demo.com'
+    : modeParam === 'admin'
+    ? 'admin@demo.com'
+    : modeParam === 'entity_admin'
+    ? 'entityadmin@mitaoe.ac.in'
+    : 'member@demo.com';
+
+  const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState('demo123');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [slowLoading, setSlowLoading] = useState(false);
   const { login, loading } = useAuth();
   const nav = useNavigate();
+
+  useEffect(() => {
+    setEmail(defaultEmail);
+    setPassword('demo123');
+  }, [defaultEmail]);
 
   useEffect(() => {
     healthApi.check().catch(() => {});
@@ -61,7 +77,7 @@ export default function Login() {
     e.preventDefault();
     setErr('');
     try {
-      const u = await login(email, password, selectedEntity?._id);
+      const u = await login(email, password, isAdminMode ? undefined : selectedEntity?._id);
       if (u.entityId && u.entitySlug && (!selectedEntity || selectedEntity._id !== u.entityId)) {
         selectEntity({
           _id: u.entityId,
@@ -78,13 +94,17 @@ export default function Login() {
     }
   };
 
-  const demoAccounts = [
-    { e: 'member@demo.com', l: 'Member' },
-    { e: 'leader@demo.com', l: 'Team Leader' },
-    { e: 'organizer@demo.com', l: 'Organizer' },
-    { e: 'entityadmin@mitaoe.ac.in', l: 'Entity Admin' },
-    { e: 'admin@demo.com', l: 'Super Admin' },
-  ];
+  const demoAccounts = isOrganizerMode
+    ? [{ e: 'organizer@demo.com', l: 'Organizer' }]
+    : isAdminMode
+    ? [
+        { e: 'entityadmin@mitaoe.ac.in', l: 'Entity Admin' },
+        { e: 'admin@demo.com', l: 'Super Admin' },
+      ]
+    : [
+        { e: 'member@demo.com', l: 'Member' },
+        { e: 'leader@demo.com', l: 'Team Leader' },
+      ];
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--background)]">
@@ -94,7 +114,7 @@ export default function Login() {
           <Link to="/" className="flex items-center gap-2.5">
             <BrandLogo size="md" wordmarkClassName="text-[18px] text-white" />
           </Link>
-          {selectedEntity && (
+          {!isAdminMode && selectedEntity && (
             <button
               type="button"
               onClick={clearEntity}
@@ -106,7 +126,7 @@ export default function Login() {
         </div>
 
         <div className="space-y-5">
-          {selectedEntity ? (
+          {!isAdminMode && selectedEntity ? (
             <div className="p-6 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 space-y-4">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center overflow-hidden shrink-0">
@@ -169,13 +189,13 @@ export default function Login() {
         <form onSubmit={handle} className="w-full max-w-[440px] space-y-5">
           <div className="flex items-center justify-between">
             <Link
-              to={selectedEntity?.slug ? `/entity/${selectedEntity.slug}` : '/'}
+              to={!isAdminMode && selectedEntity?.slug ? `/entity/${selectedEntity.slug}` : '/'}
               className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              {selectedEntity ? `Back to ${selectedEntity.name}` : 'Select Entity'}
+              {!isAdminMode && selectedEntity ? `Back to ${selectedEntity.name}` : 'Back to Home'}
             </Link>
-            {selectedEntity && (
+            {!isAdminMode && selectedEntity && (
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#6C63FF]/10 text-[#6C63FF]">
                 {selectedEntity.name}
               </span>
@@ -185,14 +205,24 @@ export default function Login() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11px] font-semibold tracking-widest uppercase text-[var(--text-secondary)]">
               <Sparkles className="w-3 h-3 text-[#6C63FF]" />
-              {selectedEntity?.category === 'institute'
+              {isOrganizerMode
+                ? 'Organizer Portal'
+                : isAdminMode
+                ? 'Platform Administration'
+                : selectedEntity?.category === 'institute'
                 ? 'Student & Campus Login'
                 : selectedEntity?.category === 'company'
                 ? 'Employee Workspace Login'
-                : 'Workspace Sign In'}
+                : 'Member & Team Leader Login'}
             </div>
             <h2 className="mt-3 text-[28px] font-extrabold tracking-tight text-[var(--text-primary)]">
-              Login to your account
+              {isOrganizerMode
+                ? 'Organizer Login'
+                : modeParam === 'entity_admin'
+                ? 'Entity Admin Login'
+                : modeParam === 'admin'
+                ? 'Super Admin Login'
+                : 'Login to your account'}
             </h2>
             <p className="text-[13px] text-[var(--text-secondary)]">
               Quick demo access (password: <b className="text-[var(--text-primary)]">demo123</b>)

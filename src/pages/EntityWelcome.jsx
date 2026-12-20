@@ -142,8 +142,20 @@ export default function EntityWelcome() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
-          className="max-w-[760px] w-full rounded-[28px] bg-[var(--card)] border border-[var(--border)] shadow-[0_24px_64px_rgba(0,0,0,0.08)] p-7 sm:p-11 text-center space-y-6"
+          className="relative max-w-[760px] w-full rounded-[28px] bg-[var(--card)] border border-[var(--border)] shadow-[0_24px_64px_rgba(0,0,0,0.08)] p-7 sm:p-11 text-center space-y-6"
         >
+          {/* Organizer Login Button — Top Right Corner of Welcome Card */}
+          <div className="flex justify-end sm:absolute sm:top-5 sm:right-5">
+            <button
+              type="button"
+              onClick={() => navigate(`/login?entity=${entity.slug}&mode=organizer`)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--surface)] border border-[var(--border)] hover:border-[#6C63FF]/50 hover:text-[#6C63FF] text-[12px] font-bold text-[var(--text-primary)] shadow-sm transition cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#6C63FF]" />
+              <span>Organizer Login</span>
+            </button>
+          </div>
+
           {/* Entity Logo */}
           <div className="flex flex-col items-center gap-3">
             <div className="w-24 h-24 rounded-[24px] border-2 border-[var(--border)] bg-[var(--surface)] shadow-md flex items-center justify-center overflow-hidden">
@@ -223,11 +235,11 @@ export default function EntityWelcome() {
             <button
               type="button"
               onClick={() => navigate(`/register?entity=${entity.slug}`)}
-              className="py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] hover:opacity-95 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
+              className="py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] hover:opacity-95 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-md transition cursor-pointer whitespace-nowrap"
             >
-              <UserPlus className="w-4 h-4" />
+              <UserPlus className="w-4 h-4 shrink-0" />
               <span>Create Account / Sign Up</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
 

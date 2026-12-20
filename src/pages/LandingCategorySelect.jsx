@@ -141,11 +141,18 @@ export default function LandingCategorySelect() {
               <Mail className="w-3.5 h-3.5" /> Contact
             </button>
             <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--card)] border border-[var(--border)] hover:border-[#6C63FF]/50 text-[13px] font-semibold transition"
+              to="/login?mode=entity_admin"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--card)] border border-[var(--border)] hover:border-[#6C63FF]/50 text-[12.5px] font-semibold transition"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#6C63FF]" />
-              <span>Admin / Direct Login</span>
+              <Building2 className="w-3.5 h-3.5 text-[#6C63FF]" />
+              <span className="hidden sm:inline">Entity Admin</span>
+            </Link>
+            <Link
+              to="/login?mode=admin"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--text-primary)] text-[var(--background)] hover:opacity-90 text-[12.5px] font-bold transition"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Super Admin</span>
             </Link>
           </div>
         </div>
