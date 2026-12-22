@@ -4,12 +4,13 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
+import CreatePostModal from '../../components/hackathons/CreatePostModal';
 import { competitionApi, errMsg, resolveFileUrl } from '../../services/api';
 import { downloadCsv } from '../../utils/exportCsv';
 import {
   Download,
   Trophy, Plus, Pencil, Users, Scale, Award, CheckCircle2,
-  AlertTriangle, RefreshCw, Calendar, Eye, EyeOff, Trash2
+  AlertTriangle, RefreshCw, Calendar, Eye, EyeOff, Trash2, Megaphone, Heart, MessageCircle
 } from 'lucide-react';
 
 const STATUS_BADGE = {
@@ -33,6 +34,11 @@ const EMPTY_FORM = {
   teamSizeMin: 2,
   teamSizeMax: 5,
   prizePool: '',
+  mode: 'Online',
+  fee: 'Free',
+  contactEmail: '',
+  contactPhone: '',
+  whatsappGroupUrl: '',
   isOpen: true,
   rounds: [],
   faqs: [],
@@ -60,6 +66,7 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
   const [resultsModalComp, setResultsModalComp] = useState(null);
   const [resultsPublished, setResultsPublished] = useState(false);
   const [winners, setWinners] = useState([]);
+  const [postModalComp, setPostModalComp] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -114,6 +121,11 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
       teamSizeMin: c.teamSizeMin ?? 2,
       teamSizeMax: c.teamSizeMax ?? 5,
       prizePool: c.prizePool || '',
+      mode: c.mode || 'Online',
+      fee: c.fee || 'Free',
+      contactEmail: c.contactEmail || '',
+      contactPhone: c.contactPhone || '',
+      whatsappGroupUrl: c.whatsappGroupUrl || '',
       isOpen: Boolean(c.isOpen || c.visibility === 'open'),
       rounds: Array.isArray(c.rounds)
         ? c.rounds.map((r) => ({
@@ -366,6 +378,9 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
                   <span>Problems: <strong className="text-[var(--text-primary)]">{c.stats?.problemsCount ?? c.problemCount ?? 0}</strong></span>
                   <span>Teams: <strong className="text-[var(--text-primary)]">{c.stats?.teamsCount ?? c.teamCount ?? 0}</strong></span>
                   <span>Judges: <strong className="text-[var(--text-primary)]">{c.judges?.length || 0}</strong></span>
+                  <span className="inline-flex items-center gap-1"><Heart className="w-3 h-3 text-rose-500" /> {c.likesCount || 0}</span>
+                  <span className="inline-flex items-center gap-1"><MessageCircle className="w-3 h-3 text-[#0A66C2]" /> {c.postsCount || 0} posts</span>
+                  {c.mode && <span>Mode: <strong className="text-[var(--text-primary)]">{c.mode}</strong></span>}
                   {c.endDate && (
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3 h-3" /> Ends {String(c.endDate).slice(0, 10)}
@@ -382,6 +397,9 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
                     </Button>
                   </Link>
                 )}
+                <Button size="sm" variant="ghost" onClick={() => setPostModalComp(c)}>
+                  <Megaphone className="w-3.5 h-3.5 text-[#0A66C2]" /> Post Update
+                </Button>
                 <Button size="sm" variant="ghost" onClick={() => openEdit(c)}>
                   <Pencil className="w-3.5 h-3.5" /> Edit
                 </Button>
@@ -500,9 +518,19 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
               }
             }}
           />
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <Field label="Prize Pool (Optional)">
               <input value={form.prizePool} onChange={(e) => setForm({ ...form, prizePool: e.target.value })} placeholder="e.g. ₹2,00,000 + Swags" className={inputCls} />
+            </Field>
+            <Field label="Event Mode">
+              <select value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })} className={inputCls}>
+                <option value="Online">Online</option>
+                <option value="Offline">Offline</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </Field>
+            <Field label="Registration Fee">
+              <input value={form.fee} onChange={(e) => setForm({ ...form, fee: e.target.value })} placeholder="Free or ₹99" className={inputCls} />
             </Field>
             <Field label="Status">
               <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className={inputCls}>
@@ -511,6 +539,17 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
                 <option value="ongoing">Ongoing</option>
                 <option value="closed">Closed</option>
               </select>
+            </Field>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-3">
+            <Field label="Contact Email (Optional)">
+              <input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} placeholder="organizer@college.edu" className={inputCls} />
+            </Field>
+            <Field label="Contact Phone (Optional)">
+              <input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} placeholder="+91 9876543210" className={inputCls} />
+            </Field>
+            <Field label="WhatsApp / Community Link">
+              <input type="url" value={form.whatsappGroupUrl} onChange={(e) => setForm({ ...form, whatsappGroupUrl: e.target.value })} placeholder="https://chat.whatsapp.com/..." className={inputCls} />
             </Field>
           </div>
           <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-[#6C63FF]/25 bg-[#6C63FF]/5 cursor-pointer">
@@ -868,6 +907,17 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
           </form>
         </Modal>
       )}
+
+      {/* Organizer Social Post Composer */}
+      <CreatePostModal
+        open={!!postModalComp}
+        onClose={() => setPostModalComp(null)}
+        competition={postModalComp}
+        onCreated={() => {
+          flash('Social post published to Open Hackathons feed!');
+          load();
+        }}
+      />
     </Card>
   );
 }

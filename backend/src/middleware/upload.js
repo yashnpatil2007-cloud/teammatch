@@ -12,6 +12,7 @@ const BANNERS_DIR = path.join(UPLOADS_DIR, 'banners');
 const TEAMS_DIR = path.join(UPLOADS_DIR, 'teams');
 const PROBLEMS_DIR = path.join(UPLOADS_DIR, 'problems');
 const ENTITIES_DIR = path.join(UPLOADS_DIR, 'entities');
+const POSTS_DIR = path.join(UPLOADS_DIR, 'posts');
 
 [
   UPLOADS_DIR,
@@ -23,6 +24,7 @@ const ENTITIES_DIR = path.join(UPLOADS_DIR, 'entities');
   TEAMS_DIR,
   PROBLEMS_DIR,
   ENTITIES_DIR,
+  POSTS_DIR,
 ].forEach((dir) => {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -235,6 +237,24 @@ const uploadEntityLogo = multer({
   fileFilter: imageFilter,
 });
 
+// Storage for Hackathon Social Post Photos (JPG, JPEG, PNG, WEBP <= 5MB)
+const postImageStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, POSTS_DIR);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const unique = crypto.randomBytes(6).toString('hex');
+    cb(null, `post_${Date.now()}_${unique}${ext}`);
+  },
+});
+
+const uploadPostImage = multer({
+  storage: postImageStorage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: imageFilter,
+});
+
 module.exports = {
   uploadCertificate,
   uploadResume,
@@ -244,6 +264,7 @@ module.exports = {
   uploadTeamLogo,
   uploadProblemImage,
   uploadEntityLogo,
+  uploadPostImage,
   UPLOADS_DIR,
   CERTIFICATES_DIR,
   RESUMES_DIR,
@@ -253,4 +274,5 @@ module.exports = {
   TEAMS_DIR,
   PROBLEMS_DIR,
   ENTITIES_DIR,
+  POSTS_DIR,
 };

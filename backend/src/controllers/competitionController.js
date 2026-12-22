@@ -22,7 +22,34 @@ const isAssignedOrganizer = (comp, user) => {
   );
 };
 
-const enrichCompetition = (comp) => {
+const enrichPost = (post, comp, entity, viewerUserId) => {
+  const likesArr = Array.isArray(post.likes) ? post.likes : [];
+  const commentsArr = Array.isArray(post.comments) ? post.comments : [];
+  const authorUser = (db.users || []).find((u) => String(u._id) === String(post.authorId));
+  return {
+    ...post,
+    competitionId: comp._id,
+    competitionTitle: comp.title,
+    competitionCategory: comp.category || 'Hackathon',
+    competitionStatus: comp.status,
+    competitionMode: comp.mode || 'Online',
+    competitionBannerUrl: comp.bannerUrl || '',
+    entityName: entity?.name || '',
+    entitySlug: entity?.slug || '',
+    entityLogoUrl: entity?.logoUrl || '',
+    entityVerified: Boolean(entity?.isVerified && entity?.approvalStatus === 'approved'),
+    authorAvatar: post.authorAvatar || authorUser?.profilePicture || authorUser?.avatar || '',
+    tags: Array.isArray(post.tags) ? post.tags : [],
+    likes: likesArr,
+    likesCount: likesArr.length,
+    likedByMe: viewerUserId ? likesArr.map(String).includes(String(viewerUserId)) : false,
+    comments: commentsArr,
+    commentsCount: commentsArr.length,
+    sharesCount: Number(post.sharesCount) || 0,
+  };
+};
+
+const enrichCompetition = (comp, viewerUserId = null) => {
   const problems = (db.problems || []).filter((p) => p.competitionId === comp._id);
   const problemIds = new Set(problems.map((p) => p._id));
   const teams = (db.teams || []).filter(
@@ -32,6 +59,11 @@ const enrichCompetition = (comp) => {
   const submissions = (db.submissions || []).filter(
     (s) => s.competitionId === comp._id || problemIds.has(s.problem) || teamIds.has(s.team)
   );
+  const uniqueMembers = new Set();
+  teams.forEach((t) => {
+    if (t.leader) uniqueMembers.add(String(t.leader._id || t.leader));
+    (t.members || []).forEach((m) => uniqueMembers.add(String(m._id || m)));
+  });
   const orgUser = (db.users || []).find((u) => u._id === comp.organizer);
   const entity = comp.entityId ? (db.entities || []).find((e) => String(e._id) === String(comp.entityId)) : null;
   const assignedUsers = (comp.assignedOrganizers || [])
@@ -43,14 +75,40 @@ const enrichCompetition = (comp) => {
       comp.visibility === 'open' ||
       (comp.eligibility || '').toLowerCase().includes('open')
   );
+  const likesArr = Array.isArray(comp.likes) ? comp.likes : [];
+  const reviewsArr = Array.isArray(comp.reviews) ? comp.reviews : [];
+  const avgRating = reviewsArr.length
+    ? Number((reviewsArr.reduce((acc, r) => acc + (Number(r.rating) || 0), 0) / reviewsArr.length).toFixed(1))
+    : 0;
+  const postsArr = Array.isArray(comp.posts)
+    ? [...comp.posts]
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+        .map((p) => enrichPost(p, comp, entity, viewerUserId))
+    : [];
+  const discussionsArr = Array.isArray(comp.discussions) ? comp.discussions : [];
 
   return {
     ...comp,
     isOpen: isOpenEvent,
     prizePool: comp.prizePool || '',
+    mode: ['Online', 'Offline', 'Hybrid'].includes(comp.mode) ? comp.mode : 'Online',
+    fee: comp.fee || 'Free',
+    contactEmail: comp.contactEmail || orgUser?.email || '',
+    contactPhone: comp.contactPhone || orgUser?.mobile || orgUser?.phone || '',
+    whatsappGroupUrl: comp.whatsappGroupUrl || '',
     rounds: Array.isArray(comp.rounds) ? comp.rounds : [],
     faqs: Array.isArray(comp.faqs) ? comp.faqs : [],
-    discussions: Array.isArray(comp.discussions) ? comp.discussions : [],
+    discussions: discussionsArr,
+    discussionsCount: discussionsArr.length,
+    likesCount: likesArr.length,
+    likedByMe: viewerUserId ? likesArr.map(String).includes(String(viewerUserId)) : false,
+    sharesCount: Number(comp.sharesCount) || 0,
+    reviews: reviewsArr,
+    reviewsCount: reviewsArr.length,
+    avgRating,
+    posts: postsArr,
+    postsCount: postsArr.length,
+    registeredCount: uniqueMembers.size,
     entityName: entity?.name || '',
     entitySlug: entity?.slug || '',
     entityCategory: entity?.category || '',
@@ -68,6 +126,7 @@ const enrichCompetition = (comp) => {
       teamsCount: teams.length,
       submissionsCount: submissions.length,
       approvedCount: submissions.filter((s) => s.status === 'approved').length,
+      registeredCount: uniqueMembers.size,
     },
   };
 };
@@ -122,7 +181,8 @@ const listCompetitions = asyncHandler(async (req, res) => {
   }
 
   list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-  res.json(list.map(enrichCompetition));
+  const viewerId = req.user?._id || null;
+  res.json(list.map((c) => enrichCompetition(c, viewerId)));
 });
 
 /**
@@ -147,7 +207,7 @@ const getCompetition = asyncHandler(async (req, res) => {
   );
 
   res.json({
-    ...enrichCompetition(comp),
+    ...enrichCompetition(comp, req.user?._id || null),
     problems,
   });
 });
@@ -166,6 +226,11 @@ const createCompetition = asyncHandler(async (req, res) => {
     category = 'Innovation Challenge',
     prizePool = '',
     isOpen = false,
+    mode = 'Online',
+    fee = 'Free',
+    contactEmail = '',
+    contactPhone = '',
+    whatsappGroupUrl = '',
     registrationStart,
     registrationEnd,
     startDate,
@@ -215,6 +280,11 @@ const createCompetition = asyncHandler(async (req, res) => {
     prizePool: String(prizePool || '').trim(),
     isOpen: Boolean(isOpen),
     visibility: isOpen ? 'open' : 'entity',
+    mode: ['Online', 'Offline', 'Hybrid'].includes(mode) ? mode : 'Online',
+    fee: String(fee || 'Free').trim() || 'Free',
+    contactEmail: String(contactEmail || '').trim(),
+    contactPhone: String(contactPhone || '').trim(),
+    whatsappGroupUrl: String(whatsappGroupUrl || '').trim(),
     registrationStart: registrationStart || null,
     registrationEnd: registrationEnd || null,
     startDate: startDate || null,
@@ -240,6 +310,7 @@ const createCompetition = asyncHandler(async (req, res) => {
             startDate: r.startDate || null,
             endDate: r.endDate || null,
             status: ['upcoming', 'active', 'completed'].includes(r.status) ? r.status : 'upcoming',
+            link: String(r.link || '').trim(),
           }))
       : [],
     faqs: Array.isArray(req.body.faqs)
@@ -252,6 +323,10 @@ const createCompetition = asyncHandler(async (req, res) => {
           }))
       : [],
     discussions: [],
+    likes: [],
+    sharesCount: 0,
+    reviews: [],
+    posts: [],
     createdBy: req.user._id,
     createdAt: now(),
     updatedAt: now(),
@@ -301,6 +376,11 @@ const updateCompetition = asyncHandler(async (req, res) => {
     'category',
     'prizePool',
     'isOpen',
+    'mode',
+    'fee',
+    'contactEmail',
+    'contactPhone',
+    'whatsappGroupUrl',
     'registrationStart',
     'registrationEnd',
     'startDate',
@@ -316,6 +396,9 @@ const updateCompetition = asyncHandler(async (req, res) => {
     comp.isOpen = Boolean(req.body.isOpen);
     comp.visibility = comp.isOpen ? 'open' : 'entity';
   }
+  if (req.body.mode !== undefined && !['Online', 'Offline', 'Hybrid'].includes(req.body.mode)) {
+    comp.mode = 'Online';
+  }
   if (Array.isArray(req.body.rounds)) {
     comp.rounds = req.body.rounds
       .filter((r) => r && String(r.name || '').trim())
@@ -326,6 +409,7 @@ const updateCompetition = asyncHandler(async (req, res) => {
         startDate: r.startDate || null,
         endDate: r.endDate || null,
         status: ['upcoming', 'active', 'completed'].includes(r.status) ? r.status : 'upcoming',
+        link: String(r.link || '').trim(),
       }));
   }
   if (Array.isArray(req.body.faqs)) {
@@ -719,6 +803,296 @@ const updateCompetitionFaqs = asyncHandler(async (req, res) => {
   res.json({ faqs: comp.faqs });
 });
 
+/**
+ * POST /api/competitions/:id/like
+ * Authenticated user toggles like on a competition
+ */
+const toggleCompetitionLike = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  comp.likes = Array.isArray(comp.likes) ? comp.likes : [];
+  const userIdStr = String(req.user._id);
+  const idx = comp.likes.findIndex((x) => String(x) === userIdStr);
+  let liked = false;
+  if (idx >= 0) {
+    comp.likes.splice(idx, 1);
+    liked = false;
+  } else {
+    comp.likes.push(userIdStr);
+    liked = true;
+  }
+  comp.updatedAt = now();
+  save();
+  res.json({ liked, likesCount: comp.likes.length });
+});
+
+/**
+ * POST /api/competitions/:id/share
+ * Increments share counter for a competition (public)
+ */
+const recordCompetitionShare = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  comp.sharesCount = (Number(comp.sharesCount) || 0) + 1;
+  comp.updatedAt = now();
+  save();
+  res.json({ sharesCount: comp.sharesCount });
+});
+
+/**
+ * POST /api/competitions/:id/reviews
+ * Authenticated user adds or updates their rating/review on a competition
+ */
+const addCompetitionReview = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+  const rating = Math.min(5, Math.max(1, Number(req.body?.rating) || 0));
+  const comment = String(req.body?.comment || '').trim();
+  if (!rating) return res.status(400).json({ message: 'Rating between 1 and 5 is required.' });
+  if (!comment) return res.status(400).json({ message: 'Review comment is required.' });
+
+  comp.reviews = Array.isArray(comp.reviews) ? comp.reviews : [];
+  const existingIdx = comp.reviews.findIndex((r) => String(r.userId) === String(req.user._id));
+  const reviewObj = {
+    _id: existingIdx >= 0 ? comp.reviews[existingIdx]._id : 'rev-' + uid().slice(0, 8),
+    userId: req.user._id,
+    userName: req.user.name,
+    userAvatar: req.user.profilePicture || req.user.avatar || '',
+    rating,
+    comment: comment.slice(0, 1000),
+    createdAt: now(),
+  };
+  if (existingIdx >= 0) comp.reviews[existingIdx] = reviewObj;
+  else comp.reviews.unshift(reviewObj);
+
+  comp.updatedAt = now();
+  save();
+  const avgRating = Number(
+    (comp.reviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0) / comp.reviews.length).toFixed(1)
+  );
+  res.status(201).json({ review: reviewObj, reviews: comp.reviews, avgRating, reviewsCount: comp.reviews.length });
+});
+
+/**
+ * POST /api/competitions/posts/upload-image
+ * Uploads a photo for a hackathon social post (JPG/PNG/WEBP <= 5MB)
+ */
+const uploadPostImage = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'No image file uploaded' });
+  }
+  try {
+    storageService.validateImageFile(req.file);
+  } catch (err) {
+    return res.status(400).json({ message: err.message });
+  }
+  const processed = await storageService.processUpload(req.file, 'posts');
+  res.status(200).json({
+    message: 'Post photo uploaded successfully',
+    imageUrl: processed.url,
+    file: {
+      name: processed.name,
+      url: processed.url,
+      size: processed.size,
+      provider: processed.provider,
+    },
+  });
+});
+
+/**
+ * GET /api/competitions/posts/feed
+ * Public social feed of posts from open non-draft competitions
+ */
+const listPostsFeed = asyncHandler(async (req, res) => {
+  const { competitionId, q } = req.query;
+  const viewerId = req.user?._id || null;
+  let feed = [];
+
+  (db.competitions || []).forEach((comp) => {
+    if (comp.status === 'draft') return;
+    const isOpenEvent = Boolean(
+      comp.isOpen ||
+        comp.visibility === 'open' ||
+        (comp.eligibility || '').toLowerCase().includes('open')
+    );
+    if (!isOpenEvent && !competitionId) return;
+    if (competitionId && comp._id !== competitionId) return;
+
+    const entity = comp.entityId ? (db.entities || []).find((e) => String(e._id) === String(comp.entityId)) : null;
+    (comp.posts || []).forEach((post) => {
+      feed.push(enrichPost(post, comp, entity, viewerId));
+    });
+  });
+
+  if (q && String(q).trim()) {
+    const term = String(q).trim().toLowerCase();
+    feed = feed.filter(
+      (p) =>
+        (p.caption || '').toLowerCase().includes(term) ||
+        (p.competitionTitle || '').toLowerCase().includes(term) ||
+        (p.entityName || '').toLowerCase().includes(term) ||
+        (p.authorName || '').toLowerCase().includes(term) ||
+        (p.tags || []).some((t) => String(t).toLowerCase().includes(term))
+    );
+  }
+
+  feed.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  res.json(feed);
+});
+
+/**
+ * POST /api/competitions/:id/posts
+ * Organizer/Admin publishes a photo + caption social post for a hackathon
+ */
+const createCompetitionPost = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+
+  if (!isAssignedOrganizer(comp, req.user)) {
+    return res.status(403).json({ message: 'Access denied: only assigned organizers or admins can publish posts for this hackathon' });
+  }
+
+  const caption = String(req.body?.caption || '').trim();
+  const imageUrl = String(req.body?.imageUrl || '').trim();
+  if (!caption && !imageUrl) {
+    return res.status(400).json({ message: 'Please provide a post description or upload a photo.' });
+  }
+  const rawTags = req.body?.tags;
+  const tags = Array.isArray(rawTags)
+    ? rawTags.map((t) => String(t).trim().replace(/^#/, '')).filter(Boolean).slice(0, 8)
+    : typeof rawTags === 'string'
+    ? rawTags.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean).slice(0, 8)
+    : [];
+
+  const post = {
+    _id: 'post-' + uid().slice(0, 8),
+    authorId: req.user._id,
+    authorName: req.user.name,
+    authorRole: req.user.role,
+    authorAvatar: req.user.profilePicture || req.user.avatar || '',
+    caption: caption.slice(0, 2000),
+    imageUrl,
+    tags,
+    likes: [],
+    comments: [],
+    sharesCount: 0,
+    createdAt: now(),
+    updatedAt: now(),
+  };
+
+  comp.posts = Array.isArray(comp.posts) ? comp.posts : [];
+  comp.posts.unshift(post);
+  comp.updatedAt = now();
+  save();
+
+  const entity = comp.entityId ? (db.entities || []).find((e) => String(e._id) === String(comp.entityId)) : null;
+  recordAudit({
+    actor: req.user,
+    action: 'competition_post_created',
+    targetType: 'competition',
+    targetId: comp._id,
+    details: `Published social post on "${comp.title}"`,
+  });
+  res.status(201).json(enrichPost(post, comp, entity, req.user._id));
+});
+
+/**
+ * DELETE /api/competitions/:id/posts/:postId
+ */
+const deleteCompetitionPost = asyncHandler(async (req, res) => {
+  const comp = (db.competitions || []).find((c) => c._id === req.params.id);
+  if (!comp) return res.status(404).json({ message: 'Competition not found' });
+
+  if (!isAssignedOrganizer(comp, req.user)) {
+    return res.status(403).json({ message: 'Access denied: only assigned organizers or admins can delete posts for this hackathon' });
+  }
+
+  comp.posts = Array.isArray(comp.posts) ? comp.posts : [];
+  const idx = comp.posts.findIndex((p) => p._id === req.params.postId);
+  if (idx === -1) return res.status(404).json({ message: 'Post not found' });
+
+  const [removed] = comp.posts.splice(idx, 1);
+  if (removed?.imageUrl) {
+    storageService.deleteFile(removed.imageUrl, 'posts').catch(() => {});
+  }
+  comp.updatedAt = now();
+  save();
+  res.json({ message: 'Post deleted successfully' });
+});
+
+const findPostAcrossCompetitions = (postId) => {
+  for (const comp of db.competitions || []) {
+    const post = (comp.posts || []).find((p) => p._id === postId);
+    if (post) return { comp, post };
+  }
+  return { comp: null, post: null };
+};
+
+/**
+ * POST /api/competitions/posts/:postId/like
+ */
+const togglePostLike = asyncHandler(async (req, res) => {
+  const { comp, post } = findPostAcrossCompetitions(req.params.postId);
+  if (!post || !comp) return res.status(404).json({ message: 'Post not found' });
+
+  post.likes = Array.isArray(post.likes) ? post.likes : [];
+  const userIdStr = String(req.user._id);
+  const idx = post.likes.findIndex((x) => String(x) === userIdStr);
+  let liked = false;
+  if (idx >= 0) {
+    post.likes.splice(idx, 1);
+    liked = false;
+  } else {
+    post.likes.push(userIdStr);
+    liked = true;
+  }
+  post.updatedAt = now();
+  comp.updatedAt = now();
+  save();
+  res.json({ liked, likesCount: post.likes.length });
+});
+
+/**
+ * POST /api/competitions/posts/:postId/comment
+ */
+const commentOnPost = asyncHandler(async (req, res) => {
+  const { comp, post } = findPostAcrossCompetitions(req.params.postId);
+  if (!post || !comp) return res.status(404).json({ message: 'Post not found' });
+
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ message: 'Comment text is required.' });
+
+  const comment = {
+    _id: 'cmt-' + uid().slice(0, 8),
+    authorId: req.user._id,
+    authorName: req.user.name,
+    authorRole: req.user.role,
+    authorAvatar: req.user.profilePicture || req.user.avatar || '',
+    text: text.slice(0, 800),
+    createdAt: now(),
+  };
+  post.comments = Array.isArray(post.comments) ? post.comments : [];
+  post.comments.push(comment);
+  post.updatedAt = now();
+  comp.updatedAt = now();
+  save();
+  res.status(201).json({ comment, commentsCount: post.comments.length });
+});
+
+/**
+ * POST /api/competitions/posts/:postId/share
+ */
+const sharePost = asyncHandler(async (req, res) => {
+  const { comp, post } = findPostAcrossCompetitions(req.params.postId);
+  if (!post || !comp) return res.status(404).json({ message: 'Post not found' });
+
+  post.sharesCount = (Number(post.sharesCount) || 0) + 1;
+  post.updatedAt = now();
+  comp.updatedAt = now();
+  save();
+  res.json({ sharesCount: post.sharesCount });
+});
+
 module.exports = {
   isAssignedOrganizer,
   listCompetitions,
@@ -735,4 +1109,14 @@ module.exports = {
   addDiscussionPost,
   replyDiscussionPost,
   updateCompetitionFaqs,
+  toggleCompetitionLike,
+  recordCompetitionShare,
+  addCompetitionReview,
+  uploadPostImage,
+  listPostsFeed,
+  createCompetitionPost,
+  deleteCompetitionPost,
+  togglePostLike,
+  commentOnPost,
+  sharePost,
 };

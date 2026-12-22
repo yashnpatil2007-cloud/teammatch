@@ -120,6 +120,20 @@ export const competitionApi = {
   addDiscussion: (id, payload) => API.post(`/competitions/${id}/discussions`, payload).then((r) => r.data),
   replyDiscussion: (id, postId, payload) => API.post(`/competitions/${id}/discussions/${postId}/reply`, payload).then((r) => r.data),
   updateFaqs: (id, faqs) => API.put(`/competitions/${id}/faqs`, { faqs }).then((r) => r.data),
+  toggleLike: (id) => API.post(`/competitions/${id}/like`).then((r) => r.data),
+  recordShare: (id) => API.post(`/competitions/${id}/share`).then((r) => r.data),
+  addReview: (id, payload) => API.post(`/competitions/${id}/reviews`, payload).then((r) => r.data),
+  listPostsFeed: (params) => API.get('/competitions/posts/feed', { params }).then((r) => (Array.isArray(r.data) ? r.data : [])),
+  uploadPostImage: (formData, onProgress) =>
+    API.post('/competitions/posts/upload-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    }).then((r) => r.data),
+  createPost: (compId, payload) => API.post(`/competitions/${compId}/posts`, payload).then((r) => r.data),
+  deletePost: (compId, postId) => API.delete(`/competitions/${compId}/posts/${postId}`).then((r) => r.data),
+  togglePostLike: (postId) => API.post(`/competitions/posts/${postId}/like`).then((r) => r.data),
+  commentPost: (postId, text) => API.post(`/competitions/posts/${postId}/comment`, { text }).then((r) => r.data),
+  sharePost: (postId) => API.post(`/competitions/posts/${postId}/share`).then((r) => r.data),
   uploadBanner: (formData, onProgress) =>
     API.post('/competitions/upload-banner', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
