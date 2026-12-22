@@ -4,6 +4,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Field, inputCls } from '../../components/ui/Modal';
+import ImageUpload from '../../components/ui/ImageUpload';
 import UserProfileModal from '../../components/ui/UserProfileModal';
 import { entityAdminApi, errMsg, resolveFileUrl } from '../../services/api';
 import { downloadCsv } from '../../utils/exportCsv';
@@ -39,6 +40,8 @@ export default function EntityAdminDashboard() {
   const [overview, setOverview] = useState(null);
   const [users, setUsers] = useState([]);
   const [settingsForm, setSettingsForm] = useState({
+    logoUrl: '',
+    bannerUrl: '',
     tagline: '',
     description: '',
     website: '',
@@ -72,6 +75,8 @@ export default function EntityAdminDashboard() {
       setOverview(ov);
       setUsers(Array.isArray(usrList) ? usrList : []);
       setSettingsForm({
+        logoUrl: setData.logoUrl || '',
+        bannerUrl: setData.bannerUrl || '',
         tagline: setData.tagline || '',
         description: setData.description || '',
         website: setData.website || '',
@@ -132,6 +137,8 @@ export default function EntityAdminDashboard() {
     setErr('');
     try {
       const res = await entityAdminApi.updateSettings({
+        logoUrl: settingsForm.logoUrl,
+        bannerUrl: settingsForm.bannerUrl,
         tagline: settingsForm.tagline,
         description: settingsForm.description,
         website: settingsForm.website,
@@ -546,7 +553,45 @@ export default function EntityAdminDashboard() {
             Configure onboarding rules and workspace branding for <strong>{entity.name}</strong>. Verified domains and platform status are governed by TeamMatch Super Admin.
           </p>
 
-          <form onSubmit={handleSaveSettings} className="space-y-4">
+          <form onSubmit={handleSaveSettings} className="space-y-5">
+            {/* Branding: Logo & Banner Direct Device Upload */}
+            <div className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 space-y-4">
+              <div>
+                <div className="text-[13px] font-extrabold">Official Branding (Logo &amp; Welcome Banner)</div>
+                <div className="text-[11.5px] text-[var(--text-secondary)]">
+                  Upload your college, company, or organization logo and banner directly from your device. These appear on your dedicated TeamMatch Welcome page.
+                </div>
+              </div>
+              <ImageUpload
+                label="Entity Logo"
+                hint="Square PNG/JPG/WEBP logo (max 5 MB). Shown on your Welcome & Login pages."
+                aspectRatio="avatar"
+                value={settingsForm.logoUrl}
+                onChange={(url) => setSettingsForm((prev) => ({ ...prev, logoUrl: url }))}
+                onUpload={async (file, onProgress) => {
+                  const fd = new FormData();
+                  fd.append('logo', file);
+                  const res = await entityAdminApi.uploadLogo(fd, onProgress);
+                  return res.logoUrl || res.url;
+                }}
+                onRemove={() => setSettingsForm((prev) => ({ ...prev, logoUrl: '' }))}
+              />
+              <ImageUpload
+                label="Welcome Page Banner"
+                hint="Wide campus/office/event cover image (JPG, PNG, WEBP, max 5 MB)."
+                aspectRatio="banner"
+                value={settingsForm.bannerUrl}
+                onChange={(url) => setSettingsForm((prev) => ({ ...prev, bannerUrl: url }))}
+                onUpload={async (file, onProgress) => {
+                  const fd = new FormData();
+                  fd.append('banner', file);
+                  const res = await entityAdminApi.uploadBanner(fd, onProgress);
+                  return res.bannerUrl || res.url;
+                }}
+                onRemove={() => setSettingsForm((prev) => ({ ...prev, bannerUrl: '' }))}
+              />
+            </div>
+
             <Field label="Registration Policy">
               <select
                 value={settingsForm.registrationPolicy}

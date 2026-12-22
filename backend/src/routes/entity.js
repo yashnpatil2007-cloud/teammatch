@@ -5,6 +5,7 @@ const {
   submitEntityRequest,
   adminListEntities,
   uploadEntityLogo,
+  uploadEntityBanner,
   adminCreateEntity,
   adminUpdateEntity,
   adminPatchEntityStatus,
@@ -25,6 +26,7 @@ router.get('/admin/analytics', protect, authorize('admin', 'super_admin'), admin
 router.get('/admin/requests', protect, authorize('admin', 'super_admin'), adminListEntityRequests);
 router.put('/admin/requests/:requestId', protect, authorize('admin', 'super_admin'), adminReviewEntityRequest);
 router.post('/upload-logo', protect, authorize('admin', 'super_admin'), uploadLogoMiddleware.single('logo'), uploadEntityLogo);
+router.post('/upload-banner', protect, authorize('admin', 'super_admin'), uploadLogoMiddleware.single('banner'), uploadEntityBanner);
 router.post('/', protect, authorize('admin', 'super_admin'), adminCreateEntity);
 router.put('/:id', protect, authorize('admin', 'super_admin'), adminUpdateEntity);
 router.patch('/:id/status', protect, authorize('admin', 'super_admin'), adminPatchEntityStatus);

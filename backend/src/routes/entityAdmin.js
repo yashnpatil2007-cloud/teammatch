@@ -7,8 +7,11 @@ const {
   entityAdminUpdateUserStatus,
   entityAdminGetSettings,
   entityAdminUpdateSettings,
+  uploadEntityLogo,
+  uploadEntityBanner,
 } = require('../controllers/entityController');
 const { protect, authorize } = require('../middleware/auth');
+const { uploadEntityLogo: uploadLogoMiddleware } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -21,5 +24,7 @@ router.put('/users/:userId/role', entityAdminUpdateUserRole);
 router.put('/users/:userId/status', entityAdminUpdateUserStatus);
 router.get('/settings', entityAdminGetSettings);
 router.put('/settings', entityAdminUpdateSettings);
+router.post('/upload-logo', uploadLogoMiddleware.single('logo'), uploadEntityLogo);
+router.post('/upload-banner', uploadLogoMiddleware.single('banner'), uploadEntityBanner);
 
 module.exports = router;

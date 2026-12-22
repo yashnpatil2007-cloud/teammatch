@@ -28,6 +28,7 @@ const EMPTY_FORM = {
   name: '',
   category: 'institute',
   logoUrl: '',
+  bannerUrl: '',
   description: '',
   tagline: 'Connect. Collaborate. Build Better Teams.',
   website: '',
@@ -119,6 +120,7 @@ export default function EntitiesPanel() {
       name: entity.name || '',
       category: entity.category || 'institute',
       logoUrl: entity.logoUrl || '',
+      bannerUrl: entity.bannerUrl || '',
       description: entity.description || '',
       tagline: entity.tagline || 'Connect. Collaborate. Build Better Teams.',
       website: entity.website || '',
@@ -146,6 +148,7 @@ export default function EntitiesPanel() {
         name: form.name,
         category: form.category,
         logoUrl: form.logoUrl,
+        bannerUrl: form.bannerUrl,
         description: form.description,
         tagline: form.tagline,
         website: form.website,
@@ -622,6 +625,21 @@ export default function EntitiesPanel() {
               return res.logoUrl || res.url;
             }}
             onRemove={() => setForm((prev) => ({ ...prev, logoUrl: '' }))}
+          />
+
+          <ImageUpload
+            label="Entity Welcome Banner (Optional)"
+            hint="Wide cover image shown at the top of the entity's dedicated Welcome page (JPG, PNG, WEBP, max 5 MB)."
+            aspectRatio="banner"
+            value={form.bannerUrl}
+            onChange={(url) => setForm((prev) => ({ ...prev, bannerUrl: url }))}
+            onUpload={async (file, onProgress) => {
+              const fd = new FormData();
+              fd.append('banner', file);
+              const res = await entityApi.uploadBanner(fd, onProgress);
+              return res.bannerUrl || res.url;
+            }}
+            onRemove={() => setForm((prev) => ({ ...prev, bannerUrl: '' }))}
           />
 
           <div className="grid sm:grid-cols-2 gap-3">

@@ -269,16 +269,26 @@ export default function EntitySelect() {
               <div
                 key={entity._id}
                 onClick={() => handleSelectEntity(entity)}
-                className="group rounded-[22px] bg-[var(--card)] border border-[var(--border)] hover:border-[#6C63FF]/50 p-6 shadow-sm hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between"
+                className="group rounded-[22px] bg-[var(--card)] border border-[var(--border)] hover:border-[#6C63FF]/50 overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div>
+                  {entity.bannerUrl && (
+                    <div className="h-24 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--surface)]">
+                      <img
+                        src={resolveFileUrl(entity.bannerUrl)}
+                        alt={`${entity.name} banner`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 pb-0">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="w-14 h-14 rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="w-14 h-14 rounded-2xl border border-[var(--border)] bg-white dark:bg-zinc-900 flex items-center justify-center overflow-hidden shrink-0 p-1">
                       {entity.logoUrl ? (
                         <img
                           src={resolveFileUrl(entity.logoUrl)}
                           alt={entity.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                         />
                       ) : (
                         <span className="text-[20px] font-black text-[#6C63FF]">
@@ -322,8 +332,9 @@ export default function EntitySelect() {
                     )}
                   </div>
                 </div>
+                </div>
 
-                <div className="mt-5 pt-4 border-t border-[var(--border)] flex items-center justify-between text-[12px]">
+                <div className="px-6 pb-6 mt-5 pt-4 border-t border-[var(--border)] flex items-center justify-between text-[12px]">
                   <span className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
                     <Users className="w-3.5 h-3.5" /> {entity.memberCount || 0} members
                   </span>

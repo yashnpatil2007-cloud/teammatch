@@ -13,6 +13,7 @@ const entitySchema = new mongoose.Schema(
       index: true,
     },
     logoUrl: { type: String, default: '' },
+    bannerUrl: { type: String, default: '' },
     description: { type: String, default: '' },
     tagline: { type: String, default: 'Connect. Collaborate. Build Better Teams.' },
     website: { type: String, default: '' },

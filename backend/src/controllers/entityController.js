@@ -114,6 +114,7 @@ const listPublicEntities = asyncHandler(async (req, res) => {
       slug: e.slug,
       category: e.category,
       logoUrl: e.logoUrl || '',
+      bannerUrl: e.bannerUrl || '',
       description: e.description || '',
       tagline: e.tagline || 'Connect. Collaborate. Build Better Teams.',
       website: e.website || '',
@@ -154,6 +155,7 @@ const getPublicEntity = asyncHandler(async (req, res) => {
     slug: enriched.slug,
     category: enriched.category,
     logoUrl: enriched.logoUrl || '',
+    bannerUrl: enriched.bannerUrl || '',
     description: enriched.description || '',
     tagline: enriched.tagline || 'Connect. Collaborate. Build Better Teams.',
     website: enriched.website || '',
@@ -309,6 +311,27 @@ const uploadEntityLogo = asyncHandler(async (req, res) => {
 });
 
 /**
+ * POST /api/entities/upload-banner (and /api/entity-admin/upload-banner)
+ */
+const uploadEntityBanner = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'Please select an entity banner image file.' });
+  }
+  try {
+    storageService.validateImageFile(req.file);
+  } catch (err) {
+    return res.status(400).json({ message: err.message });
+  }
+
+  const saved = await storageService.processUpload(req.file, 'entities');
+  res.status(200).json({
+    bannerUrl: saved.url,
+    url: saved.url,
+    provider: saved.provider,
+  });
+});
+
+/**
  * POST /api/entities
  * Super Admin creates a new entity (and optionally assigns/creates an Entity Admin)
  */
@@ -317,6 +340,7 @@ const adminCreateEntity = asyncHandler(async (req, res) => {
     name,
     category,
     logoUrl = '',
+    bannerUrl = '',
     description = '',
     tagline = 'Connect. Collaborate. Build Better Teams.',
     website = '',
@@ -351,6 +375,7 @@ const adminCreateEntity = asyncHandler(async (req, res) => {
     slug: uniqueSlug(cleanName),
     category,
     logoUrl: String(logoUrl || '').trim(),
+    bannerUrl: String(bannerUrl || '').trim(),
     description: String(description || '').trim(),
     tagline: String(tagline || 'Connect. Collaborate. Build Better Teams.').trim(),
     website: String(website || '').trim(),
@@ -433,6 +458,7 @@ const adminUpdateEntity = asyncHandler(async (req, res) => {
     name,
     category,
     logoUrl,
+    bannerUrl,
     description,
     tagline,
     website,
@@ -456,6 +482,7 @@ const adminUpdateEntity = asyncHandler(async (req, res) => {
     entity.category = category;
   }
   if (logoUrl !== undefined) entity.logoUrl = String(logoUrl || '').trim();
+  if (bannerUrl !== undefined) entity.bannerUrl = String(bannerUrl || '').trim();
   if (description !== undefined) entity.description = String(description || '').trim();
   if (tagline !== undefined) entity.tagline = String(tagline || '').trim();
   if (website !== undefined) entity.website = String(website || '').trim();
@@ -1026,7 +1053,8 @@ const entityAdminGetSettings = asyncHandler(async (req, res) => {
     _id: entity._id,
     name: entity.name,
     category: entity.category,
-    logoUrl: entity.logoUrl,
+    logoUrl: entity.logoUrl || '',
+    bannerUrl: entity.bannerUrl || '',
     description: entity.description,
     tagline: entity.tagline,
     website: entity.website,
@@ -1042,6 +1070,8 @@ const entityAdminUpdateSettings = asyncHandler(async (req, res) => {
   if (!entity) return;
 
   const {
+    logoUrl,
+    bannerUrl,
     tagline,
     description,
     website,
@@ -1050,6 +1080,20 @@ const entityAdminUpdateSettings = asyncHandler(async (req, res) => {
     settings,
   } = req.body;
 
+  if (logoUrl !== undefined) {
+    const nextLogo = String(logoUrl || '').trim();
+    if (entity.logoUrl && entity.logoUrl !== nextLogo) {
+      storageService.deleteFile(entity.logoUrl, 'entities').catch(() => {});
+    }
+    entity.logoUrl = nextLogo;
+  }
+  if (bannerUrl !== undefined) {
+    const nextBanner = String(bannerUrl || '').trim();
+    if (entity.bannerUrl && entity.bannerUrl !== nextBanner) {
+      storageService.deleteFile(entity.bannerUrl, 'entities').catch(() => {});
+    }
+    entity.bannerUrl = nextBanner;
+  }
   if (tagline !== undefined) entity.tagline = String(tagline).trim();
   if (description !== undefined) entity.description = String(description).trim();
   if (website !== undefined) entity.website = String(website).trim();
@@ -1089,6 +1133,7 @@ module.exports = {
   submitEntityRequest,
   adminListEntities,
   uploadEntityLogo,
+  uploadEntityBanner,
   adminCreateEntity,
   adminUpdateEntity,
   adminPatchEntityStatus,

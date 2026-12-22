@@ -50,6 +50,13 @@ export default function EntityWelcome() {
   );
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
+  const [logoErr, setLogoErr] = useState(false);
+  const [bannerErr, setBannerErr] = useState(false);
+
+  useEffect(() => {
+    setLogoErr(false);
+    setBannerErr(false);
+  }, [entity?.logoUrl, entity?.bannerUrl]);
 
   useEffect(() => {
     let active = true;
@@ -142,31 +149,48 @@ export default function EntityWelcome() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
-          className="relative max-w-[760px] w-full rounded-[28px] bg-[var(--card)] border border-[var(--border)] shadow-[0_24px_64px_rgba(0,0,0,0.08)] p-7 sm:p-11 text-center space-y-6"
+          className="relative max-w-[780px] w-full rounded-[28px] bg-[var(--card)] border border-[var(--border)] shadow-[0_24px_64px_rgba(0,0,0,0.08)] overflow-hidden text-center"
         >
-          {/* Organizer Login Button — Top Right Corner of Welcome Card */}
-          <div className="flex justify-end sm:absolute sm:top-5 sm:right-5">
-            <button
-              type="button"
-              onClick={() => navigate(`/login?entity=${entity.slug}&mode=organizer`)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--surface)] border border-[var(--border)] hover:border-[#6C63FF]/50 hover:text-[#6C63FF] text-[12px] font-bold text-[var(--text-primary)] shadow-sm transition cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#6C63FF]" />
-              <span>Organizer Login</span>
-            </button>
+          {/* Entity Cover Banner (or sleek branded gradient fallback) */}
+          <div className="relative h-40 sm:h-52 w-full bg-gradient-to-br from-[#6C63FF]/18 via-blue-500/15 to-emerald-500/15 overflow-hidden">
+            {entity.bannerUrl && !bannerErr && (
+              <>
+                <img
+                  src={resolveFileUrl(entity.bannerUrl)}
+                  alt={`${entity.name} banner`}
+                  onError={() => setBannerErr(true)}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/15" />
+              </>
+            )}
+
+            {/* Organizer Login Button — Top Right Corner of Welcome Card */}
+            <div className="absolute top-4 right-4 z-10">
+              <button
+                type="button"
+                onClick={() => navigate(`/login?entity=${entity.slug}&mode=organizer`)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-zinc-900/90 backdrop-blur-sm border border-[var(--border)] hover:border-[#6C63FF]/50 hover:text-[#6C63FF] text-[12px] font-bold text-[var(--text-primary)] shadow-md transition cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#6C63FF]" />
+                <span>Organizer Login</span>
+              </button>
+            </div>
           </div>
 
-          {/* Entity Logo */}
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-24 h-24 rounded-[24px] border-2 border-[var(--border)] bg-[var(--surface)] shadow-md flex items-center justify-center overflow-hidden">
-              {entity.logoUrl ? (
+          <div className="px-7 sm:px-11 pb-8 sm:pb-10 space-y-6">
+          {/* Entity Logo floating cleanly over banner edge */}
+          <div className="flex flex-col items-center gap-3 -mt-14 relative z-10">
+            <div className="w-28 h-28 rounded-[26px] border-4 border-[var(--card)] bg-white dark:bg-zinc-900 shadow-xl flex items-center justify-center overflow-hidden p-1.5">
+              {entity.logoUrl && !logoErr ? (
                 <img
                   src={resolveFileUrl(entity.logoUrl)}
                   alt={`${entity.name} logo`}
-                  className="w-full h-full object-cover"
+                  onError={() => setLogoErr(true)}
+                  className="w-full h-full object-contain rounded-[18px]"
                 />
               ) : (
-                <span className="text-[30px] font-black bg-gradient-to-br from-[#6C63FF] to-blue-500 bg-clip-text text-transparent">
+                <span className="text-[32px] font-black bg-gradient-to-br from-[#6C63FF] to-blue-500 bg-clip-text text-transparent">
                   {entity.name?.slice(0, 2).toUpperCase()}
                 </span>
               )}
@@ -254,6 +278,7 @@ export default function EntityWelcome() {
                 : 'Open registration • Optional official email OTP verification'}
             </span>
             <span className="font-semibold text-[var(--text-primary)]">Powered by TeamMatch</span>
+          </div>
           </div>
         </motion.div>
       </main>

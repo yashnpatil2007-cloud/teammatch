@@ -75,6 +75,11 @@ export const entityApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: onProgress,
     }).then((r) => r.data),
+  uploadBanner: (formData, onProgress) =>
+    API.post('/entities/upload-banner', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    }).then((r) => r.data),
   create: (payload) => API.post('/entities', payload).then((r) => r.data),
   update: (id, payload) => API.put(`/entities/${id}`, payload).then((r) => r.data),
   updateStatus: (id, payload) => API.patch(`/entities/${id}/status`, payload).then((r) => r.data),
@@ -90,6 +95,16 @@ export const entityAdminApi = {
   updateStatus: (userId, payload) => API.put(`/entity-admin/users/${userId}/status`, payload).then((r) => r.data),
   getSettings: (params) => API.get('/entity-admin/settings', { params }).then((r) => r.data),
   updateSettings: (payload) => API.put('/entity-admin/settings', payload).then((r) => r.data),
+  uploadLogo: (formData, onProgress) =>
+    API.post('/entity-admin/upload-logo', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    }).then((r) => r.data),
+  uploadBanner: (formData, onProgress) =>
+    API.post('/entity-admin/upload-banner', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    }).then((r) => r.data),
 };
 
 export const problemApi = {
