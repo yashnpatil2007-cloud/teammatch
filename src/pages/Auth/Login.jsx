@@ -5,6 +5,7 @@ import { useEntity } from '../../context/EntityContext';
 import { errMsg, healthApi, resolveFileUrl } from '../../services/api';
 import BrandLogo from '../../components/ui/BrandLogo';
 import SocialAuthButtons from '../../components/auth/SocialAuthButtons';
+import { ADMIN_PORTAL_URL, IS_ADMIN_PORTAL, isAdminRole } from '../../utils/portal';
 import {
   UsersRound,
   Eye,
@@ -15,6 +16,8 @@ import {
   BadgeCheck,
   ArrowLeft,
   ShieldCheck,
+  ExternalLink,
+  Lock,
 } from 'lucide-react';
 
 export default function Login() {
@@ -38,7 +41,7 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [slowLoading, setSlowLoading] = useState(false);
-  const { login, loading } = useAuth();
+  const { login, logout, loading } = useAuth();
   const nav = useNavigate();
 
   useEffect(() => {
@@ -79,6 +82,13 @@ export default function Login() {
     setErr('');
     try {
       const u = await login(email, password, isAdminMode ? undefined : selectedEntity?._id);
+      if (!IS_ADMIN_PORTAL && isAdminRole(u.role)) {
+        logout();
+        setErr(
+          `Admin accounts must sign in through the official TeamMatch Admin Console (${ADMIN_PORTAL_URL}).`
+        );
+        return;
+      }
       if (u.entityId && u.entitySlug && (!selectedEntity || selectedEntity._id !== u.entityId)) {
         selectEntity({
           _id: u.entityId,
@@ -108,6 +118,34 @@ export default function Login() {
       ];
 
   return (
+    !IS_ADMIN_PORTAL && isAdminMode ? (
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-[28px] bg-[var(--card)] border border-[var(--border)] p-8 text-center space-y-5 shadow-lg">
+          <div className="w-14 h-14 rounded-2xl bg-slate-900 text-white dark:bg-indigo-600 mx-auto flex items-center justify-center">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-[22px] font-extrabold tracking-tight">Official Admin Console Moved</h1>
+            <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+              For security isolation, <strong>Entity Admin</strong> and <strong>Super Admin</strong> sign-in is hosted exclusively on the dedicated TeamMatch Admin Console.
+            </p>
+          </div>
+          <a
+            href={ADMIN_PORTAL_URL}
+            className="w-full py-3 px-5 rounded-full bg-slate-900 dark:bg-indigo-600 text-white font-bold text-[13.5px] inline-flex items-center justify-center gap-2 hover:opacity-95 transition"
+          >
+            <span>Open Admin Console</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to TeamMatch Public Site
+          </Link>
+        </div>
+      </div>
+    ) : (
     <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--background)]">
       {/* Left Brand / Entity Panel */}
       <div className="hidden lg:flex flex-col justify-between p-10 bg-gradient-to-br from-[#6C63FF] via-[#4F46E5] to-[#2563EB] text-white relative overflow-hidden">
@@ -358,5 +396,6 @@ export default function Login() {
         </form>
       </div>
     </div>
+    )
   );
 }

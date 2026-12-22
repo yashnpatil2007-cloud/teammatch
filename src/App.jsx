@@ -4,6 +4,9 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { EntityProvider } from './context/EntityContext';
 import { ThemeProvider } from './context/ThemeContext';
 import DashboardLayout from './components/dashboard/Layout';
+import { IS_ADMIN_PORTAL } from './utils/portal';
+
+const AdminPortalLogin = lazy(() => import('./pages/AdminPortal/AdminPortalLogin'));
 
 const LandingCategorySelect = lazy(() => import('./pages/LandingCategorySelect'));
 const EntitySelect = lazy(() => import('./pages/EntitySelect'));
@@ -87,6 +90,41 @@ export default function App(){
         <AuthProvider>
           <BrowserRouter>
             <Suspense fallback={<PageLoader />}>
+              {IS_ADMIN_PORTAL ? (
+                <Routes>
+                  <Route path="/" element={<AdminPortalLogin />} />
+                  <Route path="/login" element={<AdminPortalLogin />} />
+                  <Route path="/dashboard" element={<Protected roles={['admin', 'entity_admin']}><DashboardLayout /></Protected>}>
+                    <Route index element={<RoleRedirect />} />
+                    <Route path="profile" element={<Protected roles={['admin', 'entity_admin']}><PersonalDetails /></Protected>} />
+                    <Route path="teams" element={<Protected roles={['admin', 'entity_admin']}><TeamsRouter /></Protected>} />
+                    <Route path="teams/:teamId/workspace" element={<Protected roles={['admin', 'entity_admin']}><TeamWorkspace /></Protected>} />
+                    <Route path="workspace/:teamId" element={<Protected roles={['admin', 'entity_admin']}><TeamWorkspace /></Protected>} />
+                    <Route path="strength" element={<Protected roles={['admin', 'entity_admin']}><Strength /></Protected>} />
+                    <Route path="reviews" element={<Protected roles={['admin', 'entity_admin']}><Reviews /></Protected>} />
+                    <Route path="leaderboard" element={<Protected roles={['admin', 'entity_admin']}><Leaderboard /></Protected>} />
+                    {/* Entity Admin */}
+                    <Route path="entity-admin" element={<Protected roles={['entity_admin', 'admin']}><EntityAdminDashboard /></Protected>} />
+                    <Route path="entity-admin/approvals" element={<Protected roles={['entity_admin', 'admin']}><EntityAdminDashboard /></Protected>} />
+                    <Route path="entity-admin/users" element={<Protected roles={['entity_admin', 'admin']}><EntityAdminDashboard /></Protected>} />
+                    <Route path="entity-admin/settings" element={<Protected roles={['entity_admin', 'admin']}><EntityAdminDashboard /></Protected>} />
+                    {/* Super Admin */}
+                    <Route path="admin" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/entities" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/submissions" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/users" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/users/:userId" element={<Protected roles={['admin']}><AdminUserDetails /></Protected>} />
+                    <Route path="admin/organizers" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/teams" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/competitions" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/problems" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/quizzes" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/certificates" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                    <Route path="admin/settings" element={<Protected roles={['admin']}><AdminDashboard /></Protected>} />
+                  </Route>
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              ) : (
               <Routes>
                 <Route path="/" element={<LandingCategorySelect/>} />
                 <Route path="/explore/:category" element={<EntitySelect/>} />
@@ -139,28 +177,29 @@ export default function App(){
                 <Route path="strength" element={<Protected roles={['leader','admin','entity_admin','organizer']}><Strength/></Protected>} />
                 <Route path="reviews" element={<Protected><Reviews/></Protected>} />
                 <Route path="leaderboard" element={<Protected><Leaderboard/></Protected>} />
-                {/* Entity Admin */}
-                <Route path="entity-admin" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
-                <Route path="entity-admin/approvals" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
-                <Route path="entity-admin/users" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
-                <Route path="entity-admin/settings" element={<Protected roles={['entity_admin','admin']}><EntityAdminDashboard/></Protected>} />
-                {/* Super Admin */}
-                <Route path="admin" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/entities" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/submissions" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/users" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/users/:userId" element={<Protected roles={['admin']}><AdminUserDetails/></Protected>} />
-                <Route path="admin/organizers" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/teams" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/competitions" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/problems" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/quizzes" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/certificates" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
-                <Route path="admin/settings" element={<Protected roles={['admin']}><AdminDashboard/></Protected>} />
+                {/* Entity Admin (hosted on Official Admin Console in production) */}
+                <Route path="entity-admin" element={<Navigate to="/" replace />} />
+                <Route path="entity-admin/approvals" element={<Navigate to="/" replace />} />
+                <Route path="entity-admin/users" element={<Navigate to="/" replace />} />
+                <Route path="entity-admin/settings" element={<Navigate to="/" replace />} />
+                {/* Super Admin (hosted on Official Admin Console in production) */}
+                <Route path="admin" element={<Navigate to="/" replace />} />
+                <Route path="admin/entities" element={<Navigate to="/" replace />} />
+                <Route path="admin/submissions" element={<Navigate to="/" replace />} />
+                <Route path="admin/users" element={<Navigate to="/" replace />} />
+                <Route path="admin/users/:userId" element={<Navigate to="/" replace />} />
+                <Route path="admin/organizers" element={<Navigate to="/" replace />} />
+                <Route path="admin/teams" element={<Navigate to="/" replace />} />
+                <Route path="admin/competitions" element={<Navigate to="/" replace />} />
+                <Route path="admin/problems" element={<Navigate to="/" replace />} />
+                <Route path="admin/quizzes" element={<Navigate to="/" replace />} />
+                <Route path="admin/certificates" element={<Navigate to="/" replace />} />
+                <Route path="admin/settings" element={<Navigate to="/" replace />} />
               </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+              )}
           </Suspense>
         </BrowserRouter>
       </AuthProvider>

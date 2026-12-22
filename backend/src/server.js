@@ -32,6 +32,7 @@ const allowedOrigins = configuredOrigins.length > 0
           'https://teammatch-app.netlify.app',
           'https://teammatch.netlify.app',
           'https://aiteammatch.vercel.app',
+          'https://aiteammatch-admin.vercel.app',
           'https://teammatch-saas.vercel.app',
           'https://teammatch.vercel.app',
           'https://teammatch-app.vercel.app',
