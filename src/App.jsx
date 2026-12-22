@@ -98,8 +98,8 @@ export default function App(){
                     <Route index element={<RoleRedirect />} />
                     <Route path="profile" element={<Protected roles={['admin', 'entity_admin']}><PersonalDetails /></Protected>} />
                     <Route path="teams" element={<Protected roles={['admin', 'entity_admin']}><TeamsRouter /></Protected>} />
-                    <Route path="teams/:teamId/workspace" element={<Protected roles={['admin', 'entity_admin']}><TeamWorkspace /></Protected>} />
-                    <Route path="workspace/:teamId" element={<Protected roles={['admin', 'entity_admin']}><TeamWorkspace /></Protected>} />
+                    <Route path="teams/:teamId/workspace" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="workspace/:teamId" element={<Navigate to="/dashboard" replace />} />
                     <Route path="strength" element={<Protected roles={['admin', 'entity_admin']}><Strength /></Protected>} />
                     <Route path="reviews" element={<Protected roles={['admin', 'entity_admin']}><Reviews /></Protected>} />
                     <Route path="leaderboard" element={<Protected roles={['admin', 'entity_admin']}><Leaderboard /></Protected>} />

@@ -351,7 +351,17 @@ export default function TeamWorkspace() {
         <p className="text-[13px] text-[var(--text-secondary)] mt-1">{err}</p>
         <Button
           variant="outline"
-          onClick={() => navigate(user?.role === 'organizer' ? '/dashboard/organizer/teams' : '/dashboard/teams')}
+          onClick={() =>
+            navigate(
+              user?.role === 'organizer'
+                ? '/dashboard/organizer/teams'
+                : user?.role === 'admin' || user?.role === 'super_admin'
+                ? '/dashboard/admin/teams'
+                : user?.role === 'entity_admin'
+                ? '/dashboard/entity-admin/users'
+                : '/dashboard/teams'
+            )
+          }
           className="mt-4"
         >
           Back to Teams

@@ -10,14 +10,13 @@ const findProblem = (id) => db.problems.find((p) => p._id === id);
 
 /**
  * Verifies if user has permission to access PRIVATE team workspace (tasks, chat, internal resources, invites).
- * Organizers are intentionally excluded from private workspace/chat and use GET /api/teams/:teamId/progress instead.
+ * Strictly limited to active team Leader and Members to protect team privacy.
+ * Organizers, Entity Admins, and Super Admins use GET /api/teams/:teamId/progress instead.
  */
 const verifyTeamAccess = (team, user) => {
   if (!team || !user) return false;
-  if (isSuperAdmin(user)) return true;
+  if (isSuperAdmin(user) || user.role === 'entity_admin' || user.role === 'organizer') return false;
   if (String(team.entityId || '') !== String(user.entityId || '')) return false;
-  if (user.role === 'entity_admin') return true;
-  if (user.role === 'organizer') return false;
   const userId = String(user._id);
   const leaderId = String(team.leader?._id || team.leader);
   if (userId === leaderId) return true;

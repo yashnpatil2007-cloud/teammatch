@@ -4,8 +4,9 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
+import TeamProgressModal from '../../components/ui/TeamProgressModal';
 import { teamApi, errMsg } from '../../services/api';
-import { UsersRound, Search, ShieldAlert, Archive, RefreshCw, ExternalLink, RotateCcw } from 'lucide-react';
+import { UsersRound, Search, ShieldAlert, Archive, RefreshCw, TrendingUp, RotateCcw } from 'lucide-react';
 
 const STATUS_BADGE = {
   forming: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
@@ -28,6 +29,7 @@ export default function TeamMonitoringPanel() {
   const [modStatus, setModStatus] = useState('archived');
   const [modReason, setModReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [progressTeam, setProgressTeam] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -165,12 +167,13 @@ export default function TeamMonitoringPanel() {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                  <Link
-                    to={`/dashboard/teams/${t._id}/workspace`}
-                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#6C63FF] hover:underline"
+                  <button
+                    type="button"
+                    onClick={() => setProgressTeam(t)}
+                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#6C63FF] hover:underline cursor-pointer"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" /> Inspect Workspace
-                  </Link>
+                    <TrendingUp className="w-3.5 h-3.5" /> View Progress
+                  </button>
 
                   <div className="flex gap-1.5">
                     {!isFlagged ? (
@@ -234,6 +237,13 @@ export default function TeamMonitoringPanel() {
           </form>
         </Modal>
       )}
+
+      <TeamProgressModal
+        open={!!progressTeam}
+        onClose={() => setProgressTeam(null)}
+        teamId={progressTeam?._id}
+        teamName={progressTeam?.name}
+      />
     </div>
   );
 }

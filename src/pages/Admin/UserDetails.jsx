@@ -4,6 +4,7 @@ import { Card } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
+import TeamProgressModal from '../../components/ui/TeamProgressModal';
 import { userApi, errMsg, resolveFileUrl } from '../../services/api';
 import {
   ArrowLeft,
@@ -88,6 +89,7 @@ export default function AdminUserDetails() {
 
   // Reject Certificate Modal
   const [rejectCert, setRejectCert] = useState(null);
+  const [progressTeam, setProgressTeam] = useState(null);
   const [rejectReason, setRejectReason] = useState(REJECTION_PRESETS[0]);
 
   // Account Status Modal
@@ -838,12 +840,13 @@ export default function AdminUserDetails() {
                   </div>
                 </div>
                 {(t.participationRole === 'Leader' || t.participationRole === 'Member') && (
-                  <Link
-                    to={`/dashboard/teams/${t.teamId}/workspace`}
-                    className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[11px] font-semibold hover:bg-[var(--card)] shrink-0"
+                  <button
+                    type="button"
+                    onClick={() => setProgressTeam({ _id: t.teamId, name: t.name })}
+                    className="px-2.5 py-1.5 rounded-lg border border-[#6C63FF]/30 bg-[#6C63FF]/10 text-[#6C63FF] text-[11px] font-bold hover:bg-[#6C63FF]/20 shrink-0 cursor-pointer"
                   >
-                    Workspace
-                  </Link>
+                    View Progress
+                  </button>
                 )}
               </div>
             ))}
@@ -1230,6 +1233,13 @@ export default function AdminUserDetails() {
           </form>
         </Modal>
       )}
+
+      <TeamProgressModal
+        open={!!progressTeam}
+        onClose={() => setProgressTeam(null)}
+        teamId={progressTeam?._id}
+        teamName={progressTeam?.name}
+      />
     </div>
   );
 }
