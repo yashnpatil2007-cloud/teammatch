@@ -310,6 +310,76 @@ function ensureSchemaMigration() {
   ensureEntityAdmin('u-entity-admin-nexustech', 'NexusTech Entity Admin', 'admin@nexustech.io', 'ent-nexustech', 'company');
   ensureEntityAdmin('u-entity-admin-openbuild', 'OpenBuild Entity Admin', 'admin@openbuild.org', 'ent-openbuild', 'organization');
 
+  // Official Super Admin Provisioning via Environment Variables (no plaintext passwords in source control)
+  const envSuperEmail = String(process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  const envSuperPassword = String(process.env.SUPER_ADMIN_PASSWORD || '');
+  const envSuperName = String(process.env.SUPER_ADMIN_NAME || 'TeamMatch Super Admin').trim();
+  if (envSuperEmail && envSuperPassword) {
+    let superUser = (db.users || []).find(
+      (u) => (u.email || '').toLowerCase() === envSuperEmail
+    );
+    if (!superUser) {
+      superUser = (db.users || []).find((u) => u._id === 'u-admin');
+    }
+    if (superUser) {
+      if ((superUser.email || '').toLowerCase() !== envSuperEmail) {
+        superUser.email = envSuperEmail;
+        changed = true;
+      }
+      if (!superUser.password || !bcrypt.compareSync(envSuperPassword, superUser.password)) {
+        superUser.password = bcrypt.hashSync(envSuperPassword, 10);
+        changed = true;
+      }
+      if (superUser.role !== 'admin' && superUser.role !== 'super_admin') {
+        superUser.role = 'admin';
+        changed = true;
+      }
+      if (superUser.accountStatus !== 'active') {
+        superUser.accountStatus = 'active';
+        changed = true;
+      }
+      if (!superUser.isVerified) {
+        superUser.isVerified = true;
+        changed = true;
+      }
+      if (superUser.entityId) {
+        superUser.entityId = '';
+        changed = true;
+      }
+      if (superUser.registrationApprovalStatus !== 'approved') {
+        superUser.registrationApprovalStatus = 'approved';
+        changed = true;
+      }
+      if (envSuperName && (!superUser.name || superUser.name === 'Demo Admin')) {
+        superUser.name = envSuperName;
+        changed = true;
+      }
+    } else {
+      db.users.push({
+        _id: 'u-admin',
+        name: envSuperName,
+        email: envSuperEmail,
+        password: bcrypt.hashSync(envSuperPassword, 10),
+        role: 'admin',
+        entityId: '',
+        avatar: '',
+        profilePicture: '',
+        bio: 'Official TeamMatch Platform Super Administrator.',
+        skills: [],
+        certificates: [],
+        quizScores: [],
+        reliabilityScore: 100,
+        totalReviews: 0,
+        averageRating: 0,
+        isVerified: true,
+        registrationApprovalStatus: 'approved',
+        accountStatus: 'active',
+        createdAt: now(),
+      });
+      changed = true;
+    }
+  }
+
   const defaultEntityId = db.entities[0]?._id || 'ent-mitaoe';
 
   // Ensure existing users have entityId / registrationApprovalStatus populated (Super Admin stays global null)

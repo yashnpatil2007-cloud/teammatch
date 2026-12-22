@@ -239,7 +239,7 @@ export default function AdminPortalLogin() {
                 placeholder={
                   portalRole === 'entity_admin'
                     ? 'entityadmin@yourinstitution.edu'
-                    : 'admin@teammatch.com'
+                    : 'aiteammatch@gmail.com'
                 }
                 className="w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[13.5px] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
               />
