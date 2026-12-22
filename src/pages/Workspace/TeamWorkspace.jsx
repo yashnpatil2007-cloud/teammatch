@@ -349,7 +349,11 @@ export default function TeamWorkspace() {
         <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-3" />
         <h3 className="font-extrabold text-[16px] text-red-600">Access Restricted</h3>
         <p className="text-[13px] text-[var(--text-secondary)] mt-1">{err}</p>
-        <Button variant="outline" onClick={() => navigate('/dashboard/teams')} className="mt-4">
+        <Button
+          variant="outline"
+          onClick={() => navigate(user?.role === 'organizer' ? '/dashboard/organizer/teams' : '/dashboard/teams')}
+          className="mt-4"
+        >
           Back to Teams
         </Button>
       </Card>

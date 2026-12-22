@@ -9,11 +9,26 @@ const findUser = (id) => db.users.find((u) => u._id === id);
 const findProblem = (id) => db.problems.find((p) => p._id === id);
 
 /**
- * Verifies if user has permission to access team workspace.
- * Active team members/leaders, Super Admins, Entity Admins of the same entity,
- * and Organizers assigned to the team's competition (within same entity) can view.
+ * Verifies if user has permission to access PRIVATE team workspace (tasks, chat, internal resources, invites).
+ * Organizers are intentionally excluded from private workspace/chat and use GET /api/teams/:teamId/progress instead.
  */
 const verifyTeamAccess = (team, user) => {
+  if (!team || !user) return false;
+  if (isSuperAdmin(user)) return true;
+  if (String(team.entityId || '') !== String(user.entityId || '')) return false;
+  if (user.role === 'entity_admin') return true;
+  if (user.role === 'organizer') return false;
+  const userId = String(user._id);
+  const leaderId = String(team.leader?._id || team.leader);
+  if (userId === leaderId) return true;
+  return (team.members || []).some((m) => String(m._id || m) === userId);
+};
+
+/**
+ * Verifies if user can view read-only team PROGRESS summary (no private chat, invites, or internal drafts).
+ * Allowed: Super Admin, same-entity Entity Admin, assigned Organizer, and team Leader/Members.
+ */
+const verifyTeamProgressAccess = (team, user) => {
   if (!team || !user) return false;
   if (isSuperAdmin(user)) return true;
   if (String(team.entityId || '') !== String(user.entityId || '')) return false;
@@ -484,8 +499,96 @@ const postMessage = asyncHandler(async (req, res) => {
   res.status(201).json(newMsg);
 });
 
+/**
+ * GET /api/teams/:teamId/progress
+ * Privacy-safe read-only progress summary for assigned Organizers, Entity Admins, Super Admins, and Team members.
+ * Excludes private team chat messages, invites, and internal draft resources.
+ */
+const getTeamProgress = asyncHandler(async (req, res) => {
+  const team = findTeam(req.params.teamId);
+  if (!team) return res.status(404).json({ message: 'Team not found' });
+
+  if (!verifyTeamProgressAccess(team, req.user)) {
+    return res.status(403).json({ message: 'Access denied: You are not authorized to view progress for this team' });
+  }
+
+  const problem = findProblem(team.problem);
+  const leader = briefUser(team.leader);
+  const members = (team.members || []).map(briefUser);
+
+  const teamTasks = (db.tasks || []).filter((t) => t.team === team._id);
+  const totalTasks = teamTasks.length;
+  const completedTasks = teamTasks.filter((t) => t.status === 'Completed').length;
+  const inProgressTasks = teamTasks.filter((t) => t.status === 'In Progress').length;
+  const todoTasks = teamTasks.filter((t) => t.status === 'To Do').length;
+  const completionRate = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  const rawMilestones = Array.isArray(team.milestones) ? team.milestones : [];
+  const milestones = rawMilestones.map((m) => ({
+    _id: m._id,
+    title: m.title,
+    status: m.status || 'pending',
+    deadline: m.deadline || null,
+  }));
+  const completedMilestones = milestones.filter((m) => String(m.status).toLowerCase() === 'completed').length;
+  const milestoneRate = milestones.length ? Math.round((completedMilestones / milestones.length) * 100) : 0;
+
+  const sub = (db.submissions || []).find((s) => String(s.team) === String(team._id));
+
+  res.json({
+    team: {
+      _id: team._id,
+      name: team.name,
+      inviteCode: team.inviteCode || '',
+      status: team.status || 'forming',
+      maxSize: team.maxSize || problem?.teamSize?.max || 5,
+      coverage: team.coverage || 0,
+      balanceScore: team.balanceScore || 0,
+      leader,
+      members,
+      createdAt: team.createdAt || null,
+      updatedAt: team.updatedAt || null,
+    },
+    problem: problem
+      ? {
+          _id: problem._id,
+          title: problem.title,
+          category: problem.category,
+          difficulty: problem.difficulty,
+          deadline: problem.deadline || null,
+        }
+      : null,
+    metrics: {
+      totalTasks,
+      completedTasks,
+      inProgressTasks,
+      todoTasks,
+      completionRate,
+      totalMilestones: milestones.length,
+      completedMilestones,
+      milestoneRate,
+      skillCoverage: team.coverage || 0,
+      balanceScore: team.balanceScore || 0,
+    },
+    milestones,
+    submission: sub
+      ? {
+          _id: sub._id,
+          title: sub.title || 'Project Submission',
+          status: sub.status || 'submitted',
+          githubUrl: sub.githubUrl || '',
+          demoUrl: sub.demoUrl || '',
+          presentationUrl: sub.presentationUrl || '',
+          submittedAt: sub.submittedAt || sub.createdAt || null,
+          score: sub.reviews?.[0]?.score ?? null,
+        }
+      : null,
+  });
+});
+
 module.exports = {
   getWorkspace,
+  getTeamProgress,
   createTask,
   updateTask,
   deleteTask,

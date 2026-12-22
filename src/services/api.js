@@ -173,6 +173,7 @@ export const teamApi = {
   respond: (teamId, userId, action) => API.post(`/teams/${teamId}/respond`, { userId, action }).then((r) => r.data),
   joinByCode: (inviteCode) => API.post('/teams/join-by-code', { inviteCode }).then((r) => r.data),
   workspace: (teamId) => API.get(`/teams/${teamId}/workspace`).then((r) => r.data),
+  progress: (teamId) => API.get(`/teams/${teamId}/progress`).then((r) => r.data),
   createTask: (teamId, payload) => API.post(`/teams/${teamId}/tasks`, payload).then((r) => r.data),
   updateTask: (teamId, taskId, payload) => API.put(`/teams/${teamId}/tasks/${taskId}`, payload).then((r) => r.data),
   deleteTask: (teamId, taskId) => API.delete(`/teams/${teamId}/tasks/${taskId}`).then((r) => r.data),

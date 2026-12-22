@@ -22,6 +22,7 @@ const {
 
 const {
   getWorkspace,
+  getTeamProgress,
   createTask,
   updateTask,
   deleteTask,
@@ -55,7 +56,8 @@ router.post('/:teamId/request-join', protect, authorize('member'), requestJoin);
 router.post('/:teamId/respond', protect, respondInvite);
 router.post('/:teamId/remove-member', protect, removeMember);
 
-// Team Collaboration Workspace Routes
+// Team Collaboration Workspace & Privacy-Safe Progress Routes
+router.get('/:teamId/progress', protect, getTeamProgress);
 router.get('/:teamId/workspace', protect, getWorkspace);
 router.post('/:teamId/tasks', protect, createTask);
 router.put('/:teamId/tasks/:taskId', protect, updateTask);

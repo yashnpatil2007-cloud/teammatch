@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import ProblemFormModal from '../../components/forms/ProblemFormModal';
 import SubmissionsReviewPanel from './SubmissionsReviewPanel';
 import CompetitionsPanel from './CompetitionsPanel';
+import TeamProgressModal from '../../components/ui/TeamProgressModal';
 import { problemApi, statsApi, teamApi, competitionApi, errMsg } from '../../services/api';
 import {
   FileText, Users, BarChart3, Trophy, UploadCloud, Plus, RefreshCw,
@@ -37,6 +38,7 @@ export default function OrganizerDashboard() {
   const [busy, setBusy] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [progressTeam, setProgressTeam] = useState(null);
 
   const openNew = () => { setEditing(null); setModalOpen(true); };
   const openEdit = (p) => { setEditing(p); setModalOpen(true); };
@@ -257,9 +259,13 @@ export default function OrganizerDashboard() {
                     Problem: {t.problem?.title || '—'} • Leader: {t.leader?.name || '—'} • Members: {t.members?.length || 0}/{t.maxSize || 5} • Coverage: {t.coverage || 0}%
                   </div>
                 </div>
-                <Link to={`/dashboard/teams/${t._id}/workspace`} className="px-3.5 py-1.5 rounded-full bg-[#6C63FF]/10 text-[#6C63FF] text-[12px] font-bold">
-                  View Progress / Workspace →
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => setProgressTeam(t)}
+                  className="px-3.5 py-1.5 rounded-full bg-[#6C63FF]/10 hover:bg-[#6C63FF]/20 text-[#6C63FF] text-[12px] font-bold cursor-pointer transition"
+                >
+                  View Progress →
+                </button>
               </div>
             ))}
             {teams.length === 0 && (
@@ -283,6 +289,12 @@ export default function OrganizerDashboard() {
       {tab === 'results' && <CompetitionsPanel focusMode="results" onUpdated={load} />}
 
       <ProblemFormModal open={modalOpen} onClose={() => setModalOpen(false)} initial={editing} competitions={competitions} onSaved={() => load()} />
+      <TeamProgressModal
+        open={!!progressTeam}
+        onClose={() => setProgressTeam(null)}
+        teamId={progressTeam?._id}
+        teamName={progressTeam?.name}
+      />
     </div>
   );
 }

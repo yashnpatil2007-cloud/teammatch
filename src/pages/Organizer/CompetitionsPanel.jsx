@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
 import CreatePostModal from '../../components/hackathons/CreatePostModal';
+import TeamProgressModal from '../../components/ui/TeamProgressModal';
 import { competitionApi, errMsg, resolveFileUrl } from '../../services/api';
 import { downloadCsv } from '../../utils/exportCsv';
 import {
@@ -67,6 +68,7 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
   const [resultsPublished, setResultsPublished] = useState(false);
   const [winners, setWinners] = useState([]);
   const [postModalComp, setPostModalComp] = useState(null);
+  const [progressTeam, setProgressTeam] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -791,12 +793,13 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
                       Problem: {t.problem?.title || '—'} • Leader: {t.leader?.name || '—'} • Members: {t.members?.length || 0}/{t.maxSize || 5} • Coverage: {t.coverage || 0}%
                     </div>
                   </div>
-                  <Link
-                    to={`/dashboard/teams/${t._id}/workspace`}
-                    className="px-3 py-1.5 rounded-full bg-[#6C63FF]/10 text-[#6C63FF] text-[11px] font-bold"
+                  <button
+                    type="button"
+                    onClick={() => setProgressTeam(t)}
+                    className="px-3 py-1.5 rounded-full bg-[#6C63FF]/10 hover:bg-[#6C63FF]/20 text-[#6C63FF] text-[11px] font-bold cursor-pointer transition"
                   >
-                    Inspect Workspace →
-                  </Link>
+                    View Progress →
+                  </button>
                 </div>
               ))}
             </div>
@@ -917,6 +920,14 @@ export default function CompetitionsPanel({ initialMode = 'list', focusMode = nu
           flash('Social post published to Open Hackathons feed!');
           load();
         }}
+      />
+
+      {/* Read-Only Team Progress Summary (No Private Workspace/Chat) */}
+      <TeamProgressModal
+        open={!!progressTeam}
+        onClose={() => setProgressTeam(null)}
+        teamId={progressTeam?._id}
+        teamName={progressTeam?.name}
       />
     </Card>
   );
