@@ -21,6 +21,7 @@ import { useEntity } from '../context/EntityContext';
 import { Modal, Field, inputCls } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import BrandLogo from '../components/ui/BrandLogo';
+import { getMediaStyle } from '../components/ui/MediaAdjuster';
 
 const CATEGORY_META = {
   organization: {
@@ -277,7 +278,8 @@ export default function EntitySelect() {
                       <img
                         src={resolveFileUrl(entity.bannerUrl)}
                         alt={`${entity.name} banner`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        style={getMediaStyle(entity.bannerAdjust, 'cover')}
+                        className="w-full h-full"
                       />
                     </div>
                   )}
@@ -288,7 +290,8 @@ export default function EntitySelect() {
                         <img
                           src={resolveFileUrl(entity.logoUrl)}
                           alt={entity.name}
-                          className="w-full h-full object-contain"
+                          style={getMediaStyle(entity.logoAdjust, 'contain')}
+                          className="w-full h-full"
                         />
                       ) : (
                         <span className="text-[20px] font-black text-[#6C63FF]">

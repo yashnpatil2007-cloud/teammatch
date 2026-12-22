@@ -72,6 +72,24 @@ const enrichEntity = (e) => {
   };
 };
 
+const DEFAULT_LOGO_ADJUST = { zoom: 1, x: 50, y: 50, fit: 'contain' };
+const DEFAULT_BANNER_ADJUST = { zoom: 1, x: 50, y: 50, fit: 'cover' };
+
+const sanitizeAdjust = (raw, fallback) => {
+  if (!raw || typeof raw !== 'object') return { ...fallback };
+  const clamp = (n, min, max, d) => {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return d;
+    return Math.min(max, Math.max(min, Number(num.toFixed(2))));
+  };
+  return {
+    zoom: clamp(raw.zoom, 0.5, 2.5, fallback.zoom),
+    x: clamp(raw.x, 0, 100, fallback.x),
+    y: clamp(raw.y, 0, 100, fallback.y),
+    fit: raw.fit === 'cover' || raw.fit === 'contain' ? raw.fit : fallback.fit,
+  };
+};
+
 // ==========================================
 // PUBLIC DISCOVERY & ENTITY REQUEST ENDPOINTS
 // ==========================================
@@ -115,6 +133,8 @@ const listPublicEntities = asyncHandler(async (req, res) => {
       category: e.category,
       logoUrl: e.logoUrl || '',
       bannerUrl: e.bannerUrl || '',
+      logoAdjust: sanitizeAdjust(e.logoAdjust, DEFAULT_LOGO_ADJUST),
+      bannerAdjust: sanitizeAdjust(e.bannerAdjust, DEFAULT_BANNER_ADJUST),
       description: e.description || '',
       tagline: e.tagline || 'Connect. Collaborate. Build Better Teams.',
       website: e.website || '',
@@ -156,6 +176,8 @@ const getPublicEntity = asyncHandler(async (req, res) => {
     category: enriched.category,
     logoUrl: enriched.logoUrl || '',
     bannerUrl: enriched.bannerUrl || '',
+    logoAdjust: sanitizeAdjust(enriched.logoAdjust, DEFAULT_LOGO_ADJUST),
+    bannerAdjust: sanitizeAdjust(enriched.bannerAdjust, DEFAULT_BANNER_ADJUST),
     description: enriched.description || '',
     tagline: enriched.tagline || 'Connect. Collaborate. Build Better Teams.',
     website: enriched.website || '',
@@ -341,6 +363,8 @@ const adminCreateEntity = asyncHandler(async (req, res) => {
     category,
     logoUrl = '',
     bannerUrl = '',
+    logoAdjust,
+    bannerAdjust,
     description = '',
     tagline = 'Connect. Collaborate. Build Better Teams.',
     website = '',
@@ -376,6 +400,8 @@ const adminCreateEntity = asyncHandler(async (req, res) => {
     category,
     logoUrl: String(logoUrl || '').trim(),
     bannerUrl: String(bannerUrl || '').trim(),
+    logoAdjust: sanitizeAdjust(logoAdjust, DEFAULT_LOGO_ADJUST),
+    bannerAdjust: sanitizeAdjust(bannerAdjust, DEFAULT_BANNER_ADJUST),
     description: String(description || '').trim(),
     tagline: String(tagline || 'Connect. Collaborate. Build Better Teams.').trim(),
     website: String(website || '').trim(),
@@ -459,6 +485,8 @@ const adminUpdateEntity = asyncHandler(async (req, res) => {
     category,
     logoUrl,
     bannerUrl,
+    logoAdjust,
+    bannerAdjust,
     description,
     tagline,
     website,
@@ -483,6 +511,8 @@ const adminUpdateEntity = asyncHandler(async (req, res) => {
   }
   if (logoUrl !== undefined) entity.logoUrl = String(logoUrl || '').trim();
   if (bannerUrl !== undefined) entity.bannerUrl = String(bannerUrl || '').trim();
+  if (logoAdjust !== undefined) entity.logoAdjust = sanitizeAdjust(logoAdjust, DEFAULT_LOGO_ADJUST);
+  if (bannerAdjust !== undefined) entity.bannerAdjust = sanitizeAdjust(bannerAdjust, DEFAULT_BANNER_ADJUST);
   if (description !== undefined) entity.description = String(description || '').trim();
   if (tagline !== undefined) entity.tagline = String(tagline || '').trim();
   if (website !== undefined) entity.website = String(website || '').trim();
@@ -1055,6 +1085,8 @@ const entityAdminGetSettings = asyncHandler(async (req, res) => {
     category: entity.category,
     logoUrl: entity.logoUrl || '',
     bannerUrl: entity.bannerUrl || '',
+    logoAdjust: sanitizeAdjust(entity.logoAdjust, DEFAULT_LOGO_ADJUST),
+    bannerAdjust: sanitizeAdjust(entity.bannerAdjust, DEFAULT_BANNER_ADJUST),
     description: entity.description,
     tagline: entity.tagline,
     website: entity.website,
@@ -1072,6 +1104,8 @@ const entityAdminUpdateSettings = asyncHandler(async (req, res) => {
   const {
     logoUrl,
     bannerUrl,
+    logoAdjust,
+    bannerAdjust,
     tagline,
     description,
     website,
@@ -1094,6 +1128,8 @@ const entityAdminUpdateSettings = asyncHandler(async (req, res) => {
     }
     entity.bannerUrl = nextBanner;
   }
+  if (logoAdjust !== undefined) entity.logoAdjust = sanitizeAdjust(logoAdjust, DEFAULT_LOGO_ADJUST);
+  if (bannerAdjust !== undefined) entity.bannerAdjust = sanitizeAdjust(bannerAdjust, DEFAULT_BANNER_ADJUST);
   if (tagline !== undefined) entity.tagline = String(tagline).trim();
   if (description !== undefined) entity.description = String(description).trim();
   if (website !== undefined) entity.website = String(website).trim();

@@ -20,6 +20,7 @@ import {
 import { entityApi, errMsg, resolveFileUrl } from '../services/api';
 import { useEntity } from '../context/EntityContext';
 import BrandLogo from '../components/ui/BrandLogo';
+import { getMediaStyle } from '../components/ui/MediaAdjuster';
 import { setPageSeo } from '../utils/seo';
 
 const VERIFIED_LABELS = {
@@ -159,7 +160,8 @@ export default function EntityWelcome() {
                   src={resolveFileUrl(entity.bannerUrl)}
                   alt={`${entity.name} banner`}
                   onError={() => setBannerErr(true)}
-                  className="w-full h-full object-cover"
+                  style={getMediaStyle(entity.bannerAdjust, 'cover')}
+                  className="w-full h-full"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/15" />
               </>
@@ -187,7 +189,8 @@ export default function EntityWelcome() {
                   src={resolveFileUrl(entity.logoUrl)}
                   alt={`${entity.name} logo`}
                   onError={() => setLogoErr(true)}
-                  className="w-full h-full object-contain rounded-[18px]"
+                  style={getMediaStyle(entity.logoAdjust, 'contain')}
+                  className="w-full h-full rounded-[18px]"
                 />
               ) : (
                 <span className="text-[32px] font-black bg-gradient-to-br from-[#6C63FF] to-blue-500 bg-clip-text text-transparent">

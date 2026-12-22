@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
+import MediaAdjuster, { DEFAULT_LOGO_ADJUST, DEFAULT_BANNER_ADJUST } from '../../components/ui/MediaAdjuster';
 import UserProfileModal from '../../components/ui/UserProfileModal';
 import { entityAdminApi, errMsg, resolveFileUrl } from '../../services/api';
 import { downloadCsv } from '../../utils/exportCsv';
@@ -42,6 +43,8 @@ export default function EntityAdminDashboard() {
   const [settingsForm, setSettingsForm] = useState({
     logoUrl: '',
     bannerUrl: '',
+    logoAdjust: { ...DEFAULT_LOGO_ADJUST },
+    bannerAdjust: { ...DEFAULT_BANNER_ADJUST },
     tagline: '',
     description: '',
     website: '',
@@ -77,6 +80,8 @@ export default function EntityAdminDashboard() {
       setSettingsForm({
         logoUrl: setData.logoUrl || '',
         bannerUrl: setData.bannerUrl || '',
+        logoAdjust: setData.logoAdjust || { ...DEFAULT_LOGO_ADJUST },
+        bannerAdjust: setData.bannerAdjust || { ...DEFAULT_BANNER_ADJUST },
         tagline: setData.tagline || '',
         description: setData.description || '',
         website: setData.website || '',
@@ -139,6 +144,8 @@ export default function EntityAdminDashboard() {
       const res = await entityAdminApi.updateSettings({
         logoUrl: settingsForm.logoUrl,
         bannerUrl: settingsForm.bannerUrl,
+        logoAdjust: settingsForm.logoAdjust,
+        bannerAdjust: settingsForm.bannerAdjust,
         tagline: settingsForm.tagline,
         description: settingsForm.description,
         website: settingsForm.website,
@@ -574,8 +581,16 @@ export default function EntityAdminDashboard() {
                   const res = await entityAdminApi.uploadLogo(fd, onProgress);
                   return res.logoUrl || res.url;
                 }}
-                onRemove={() => setSettingsForm((prev) => ({ ...prev, logoUrl: '' }))}
+                onRemove={() => setSettingsForm((prev) => ({ ...prev, logoUrl: '', logoAdjust: { ...DEFAULT_LOGO_ADJUST } }))}
               />
+              {settingsForm.logoUrl && (
+                <MediaAdjuster
+                  src={settingsForm.logoUrl}
+                  variant="logo"
+                  value={settingsForm.logoAdjust}
+                  onChange={(logoAdjust) => setSettingsForm((prev) => ({ ...prev, logoAdjust }))}
+                />
+              )}
               <ImageUpload
                 label="Welcome Page Banner"
                 hint="Wide campus/office/event cover image (JPG, PNG, WEBP, max 5 MB)."
@@ -588,8 +603,16 @@ export default function EntityAdminDashboard() {
                   const res = await entityAdminApi.uploadBanner(fd, onProgress);
                   return res.bannerUrl || res.url;
                 }}
-                onRemove={() => setSettingsForm((prev) => ({ ...prev, bannerUrl: '' }))}
+                onRemove={() => setSettingsForm((prev) => ({ ...prev, bannerUrl: '', bannerAdjust: { ...DEFAULT_BANNER_ADJUST } }))}
               />
+              {settingsForm.bannerUrl && (
+                <MediaAdjuster
+                  src={settingsForm.bannerUrl}
+                  variant="banner"
+                  value={settingsForm.bannerAdjust}
+                  onChange={(bannerAdjust) => setSettingsForm((prev) => ({ ...prev, bannerAdjust }))}
+                />
+              )}
             </div>
 
             <Field label="Registration Policy">

@@ -14,6 +14,18 @@ const entitySchema = new mongoose.Schema(
     },
     logoUrl: { type: String, default: '' },
     bannerUrl: { type: String, default: '' },
+    logoAdjust: {
+      zoom: { type: Number, default: 1 },
+      x: { type: Number, default: 50 },
+      y: { type: Number, default: 50 },
+      fit: { type: String, enum: ['contain', 'cover'], default: 'contain' },
+    },
+    bannerAdjust: {
+      zoom: { type: Number, default: 1 },
+      x: { type: Number, default: 50 },
+      y: { type: Number, default: 50 },
+      fit: { type: String, enum: ['contain', 'cover'], default: 'cover' },
+    },
     description: { type: String, default: '' },
     tagline: { type: String, default: 'Connect. Collaborate. Build Better Teams.' },
     website: { type: String, default: '' },

@@ -3,6 +3,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
+import MediaAdjuster, { DEFAULT_LOGO_ADJUST, DEFAULT_BANNER_ADJUST } from '../../components/ui/MediaAdjuster';
 import { entityApi, errMsg, resolveFileUrl } from '../../services/api';
 import {
   Building2,
@@ -29,6 +30,8 @@ const EMPTY_FORM = {
   category: 'institute',
   logoUrl: '',
   bannerUrl: '',
+  logoAdjust: { ...DEFAULT_LOGO_ADJUST },
+  bannerAdjust: { ...DEFAULT_BANNER_ADJUST },
   description: '',
   tagline: 'Connect. Collaborate. Build Better Teams.',
   website: '',
@@ -121,6 +124,8 @@ export default function EntitiesPanel() {
       category: entity.category || 'institute',
       logoUrl: entity.logoUrl || '',
       bannerUrl: entity.bannerUrl || '',
+      logoAdjust: entity.logoAdjust || { ...DEFAULT_LOGO_ADJUST },
+      bannerAdjust: entity.bannerAdjust || { ...DEFAULT_BANNER_ADJUST },
       description: entity.description || '',
       tagline: entity.tagline || 'Connect. Collaborate. Build Better Teams.',
       website: entity.website || '',
@@ -149,6 +154,8 @@ export default function EntitiesPanel() {
         category: form.category,
         logoUrl: form.logoUrl,
         bannerUrl: form.bannerUrl,
+        logoAdjust: form.logoAdjust,
+        bannerAdjust: form.bannerAdjust,
         description: form.description,
         tagline: form.tagline,
         website: form.website,
@@ -624,8 +631,16 @@ export default function EntitiesPanel() {
               const res = await entityApi.uploadLogo(fd, onProgress);
               return res.logoUrl || res.url;
             }}
-            onRemove={() => setForm((prev) => ({ ...prev, logoUrl: '' }))}
+            onRemove={() => setForm((prev) => ({ ...prev, logoUrl: '', logoAdjust: { ...DEFAULT_LOGO_ADJUST } }))}
           />
+          {form.logoUrl && (
+            <MediaAdjuster
+              src={form.logoUrl}
+              variant="logo"
+              value={form.logoAdjust}
+              onChange={(logoAdjust) => setForm((prev) => ({ ...prev, logoAdjust }))}
+            />
+          )}
 
           <ImageUpload
             label="Entity Welcome Banner (Optional)"
@@ -639,8 +654,16 @@ export default function EntitiesPanel() {
               const res = await entityApi.uploadBanner(fd, onProgress);
               return res.bannerUrl || res.url;
             }}
-            onRemove={() => setForm((prev) => ({ ...prev, bannerUrl: '' }))}
+            onRemove={() => setForm((prev) => ({ ...prev, bannerUrl: '', bannerAdjust: { ...DEFAULT_BANNER_ADJUST } }))}
           />
+          {form.bannerUrl && (
+            <MediaAdjuster
+              src={form.bannerUrl}
+              variant="banner"
+              value={form.bannerAdjust}
+              onChange={(bannerAdjust) => setForm((prev) => ({ ...prev, bannerAdjust }))}
+            />
+          )}
 
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Approved Email Domains (comma-separated)">
