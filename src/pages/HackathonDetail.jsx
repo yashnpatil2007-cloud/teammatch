@@ -327,7 +327,7 @@ export default function HackathonDetail() {
             <section className="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-[0_2px_12px_rgba(15,23,42,0.04)] border-t-4 border-t-[#0A66C2]">
               {comp.bannerUrl && (
                 <div className="h-44 sm:h-60 w-full overflow-hidden border-b border-[var(--border)] bg-black/5">
-                  <img src={resolveFileUrl(comp.bannerUrl)} alt={comp.title} className="w-full h-full object-cover" />
+                  <img src={resolveFileUrl(comp.bannerUrl)} alt={comp.title} onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }} className="w-full h-full object-cover" />
                 </div>
               )}
               <div className="p-6 space-y-4">
@@ -375,7 +375,7 @@ export default function HackathonDetail() {
                     </div>
                     <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#6C63FF]/10 to-sky-500/10 overflow-hidden flex items-center justify-center">
                       {thumb ? (
-                        <img src={resolveFileUrl(thumb)} alt={comp.title} className="w-full h-full object-cover" />
+                        <img src={resolveFileUrl(thumb)} alt={comp.title} onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-full h-full object-cover" />
                       ) : (
                         <Trophy className="w-8 h-8 text-[#6C63FF]" />
                       )}
@@ -718,7 +718,7 @@ export default function HackathonDetail() {
                       >
                         <div className="w-11 h-11 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden flex items-center justify-center">
                           {rThumb ? (
-                            <img src={resolveFileUrl(rThumb)} alt={rel.title} className="w-full h-full object-cover" />
+                            <img src={resolveFileUrl(rThumb)} alt={rel.title} onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-full h-full object-cover" />
                           ) : (
                             <Trophy className="w-5 h-5 text-[#6C63FF]" />
                           )}
@@ -1047,7 +1047,7 @@ export default function HackathonDetail() {
                       >
                         <div className="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shrink-0 flex items-center justify-center">
                           {fThumb ? (
-                            <img src={resolveFileUrl(fThumb)} alt={f.title} className="w-full h-full object-cover" />
+                            <img src={resolveFileUrl(fThumb)} alt={f.title} onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-full h-full object-cover" />
                           ) : (
                             <Trophy className="w-4 h-4 text-[#6C63FF]" />
                           )}

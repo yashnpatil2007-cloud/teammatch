@@ -279,6 +279,9 @@ export default function EntitySelect() {
                         src={resolveFileUrl(entity.bannerUrl)}
                         alt={`${entity.name} banner`}
                         style={getMediaStyle(entity.bannerAdjust, 'cover')}
+                        onError={(e) => {
+                          e.currentTarget.parentElement.style.display = 'none';
+                        }}
                         className="w-full h-full"
                       />
                     </div>
@@ -291,13 +294,19 @@ export default function EntitySelect() {
                           src={resolveFileUrl(entity.logoUrl)}
                           alt={entity.name}
                           style={getMediaStyle(entity.logoAdjust, 'contain')}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'inline';
+                          }}
                           className="w-full h-full"
                         />
-                      ) : (
-                        <span className="text-[20px] font-black text-[#6C63FF]">
-                          {entity.name?.slice(0, 2).toUpperCase()}
-                        </span>
-                      )}
+                      ) : null}
+                      <span
+                        className="text-[20px] font-black text-[#6C63FF]"
+                        style={{ display: entity.logoUrl ? 'none' : 'inline' }}
+                      >
+                        {entity.name?.slice(0, 2).toUpperCase()}
+                      </span>
                     </div>
 
                     {entity.isVerified && entity.approvalStatus === 'approved' && (

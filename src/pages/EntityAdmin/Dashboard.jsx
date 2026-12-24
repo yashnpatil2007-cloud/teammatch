@@ -5,10 +5,11 @@ import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
-import MediaAdjuster, { DEFAULT_LOGO_ADJUST, DEFAULT_BANNER_ADJUST } from '../../components/ui/MediaAdjuster';
+import MediaAdjuster, { DEFAULT_LOGO_ADJUST, DEFAULT_BANNER_ADJUST, getMediaStyle } from '../../components/ui/MediaAdjuster';
 import UserProfileModal from '../../components/ui/UserProfileModal';
 import { entityAdminApi, errMsg, resolveFileUrl } from '../../services/api';
 import { downloadCsv } from '../../utils/exportCsv';
+import { PUBLIC_SITE_URL } from '../../utils/portal';
 import {
   Download,
   Building2,
@@ -60,6 +61,7 @@ export default function EntityAdminDashboard() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [selectedProfileUserId, setSelectedProfileUserId] = useState(null);
+  const [logoBroken, setLogoBroken] = useState(false);
 
   const flash = (text) => {
     setMsg(text);
@@ -76,6 +78,7 @@ export default function EntityAdminDashboard() {
         entityAdminApi.getSettings(),
       ]);
       setOverview(ov);
+      setLogoBroken(false);
       setUsers(Array.isArray(usrList) ? usrList : []);
       setSettingsForm({
         logoUrl: setData.logoUrl || '',
@@ -192,9 +195,15 @@ export default function EntityAdminDashboard() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex items-center justify-center overflow-hidden shrink-0">
-            {entity.logoUrl ? (
-              <img src={resolveFileUrl(entity.logoUrl)} alt={entity.name} className="w-full h-full object-cover" />
+          <div className="w-12 h-12 rounded-2xl border border-[var(--border)] bg-white dark:bg-zinc-900 flex items-center justify-center overflow-hidden shrink-0 p-1">
+            {entity.logoUrl && !logoBroken ? (
+              <img
+                src={resolveFileUrl(entity.logoUrl)}
+                alt={entity.name}
+                style={getMediaStyle(entity.logoAdjust, 'contain')}
+                onError={() => setLogoBroken(true)}
+                className="w-full h-full"
+              />
             ) : (
               <Building2 className="w-6 h-6 text-[#6C63FF]" />
             )}
@@ -218,12 +227,14 @@ export default function EntityAdminDashboard() {
 
         <div className="flex items-center gap-2">
           {entity.slug && (
-            <Link
-              to={`/entity/${entity.slug}`}
+            <a
+              href={`${PUBLIC_SITE_URL}/entity/${entity.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--card)] text-[12px] font-semibold flex items-center gap-1.5 hover:bg-[var(--surface)]"
             >
               Public Portal <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
+            </a>
           )}
           <Button variant="ghost" onClick={load}>
             <RefreshCw className="w-4 h-4" /> Refresh

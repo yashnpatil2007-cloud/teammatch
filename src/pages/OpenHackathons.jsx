@@ -577,6 +577,7 @@ export default function OpenHackathons() {
                             <img
                               src={resolveFileUrl(thumb)}
                               alt={c.title}
+                              onError={(e) => { e.currentTarget.style.display = 'none'; }}
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -781,7 +782,7 @@ export default function OpenHackathons() {
                       >
                         <div className="w-11 h-11 rounded-xl border border-[var(--border)] bg-gradient-to-br from-[#6C63FF]/10 to-sky-500/10 overflow-hidden shrink-0 flex items-center justify-center">
                           {thumb ? (
-                            <img src={resolveFileUrl(thumb)} alt={f.title} className="w-full h-full object-cover" />
+                            <img src={resolveFileUrl(thumb)} alt={f.title} onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-full h-full object-cover" />
                           ) : (
                             <Trophy className="w-5 h-5 text-[#6C63FF]" />
                           )}

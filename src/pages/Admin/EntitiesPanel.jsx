@@ -3,8 +3,9 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal, Field, inputCls } from '../../components/ui/Modal';
 import ImageUpload from '../../components/ui/ImageUpload';
-import MediaAdjuster, { DEFAULT_LOGO_ADJUST, DEFAULT_BANNER_ADJUST } from '../../components/ui/MediaAdjuster';
+import MediaAdjuster, { DEFAULT_LOGO_ADJUST, DEFAULT_BANNER_ADJUST, getMediaStyle } from '../../components/ui/MediaAdjuster';
 import { entityApi, errMsg, resolveFileUrl } from '../../services/api';
+import { PUBLIC_SITE_URL } from '../../utils/portal';
 import {
   Building2,
   GraduationCap,
@@ -23,7 +24,27 @@ import {
   Trophy,
   Clock,
   Power,
+  ExternalLink,
 } from 'lucide-react';
+
+function EntityCardLogo({ entity, Icon }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className="w-14 h-14 rounded-2xl border border-[var(--border)] bg-white dark:bg-zinc-900 flex items-center justify-center overflow-hidden shrink-0 p-1">
+      {entity.logoUrl && !broken ? (
+        <img
+          src={resolveFileUrl(entity.logoUrl)}
+          alt={entity.name}
+          style={getMediaStyle(entity.logoAdjust, 'contain')}
+          onError={() => setBroken(true)}
+          className="w-full h-full"
+        />
+      ) : (
+        <Icon className="w-6 h-6 text-[#6C63FF]" />
+      )}
+    </div>
+  );
+}
 
 const EMPTY_FORM = {
   name: '',
@@ -417,13 +438,7 @@ export default function EntitiesPanel() {
                 <Card key={entity._id} className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-14 h-14 rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center overflow-hidden shrink-0">
-                        {entity.logoUrl ? (
-                          <img src={resolveFileUrl(entity.logoUrl)} alt={entity.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <Icon className="w-6 h-6 text-[#6C63FF]" />
-                        )}
-                      </div>
+                      <EntityCardLogo entity={entity} Icon={Icon} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-extrabold text-[16px] truncate">{entity.name}</h3>
@@ -512,6 +527,15 @@ export default function EntitiesPanel() {
                       <Power className="w-3.5 h-3.5 text-amber-600" />
                       {entity.status === 'active' ? 'Deactivate' : 'Activate'}
                     </button>
+                    <a
+                      href={`${PUBLIC_SITE_URL}/entity/${entity.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-xl border border-[var(--border)] hover:bg-[var(--surface)] text-[11.5px] font-bold flex items-center gap-1"
+                      title="Open public entity welcome page"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Portal
+                    </a>
                     <button
                       type="button"
                       onClick={() => setAssignModalEntity(entity)}

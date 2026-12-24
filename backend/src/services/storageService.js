@@ -1,5 +1,20 @@
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+
+function parseCloudinaryUrl(rawUrl) {
+  if (!rawUrl || !rawUrl.startsWith('cloudinary://')) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    const apiKey = decodeURIComponent(parsed.username || '');
+    const apiSecret = decodeURIComponent(parsed.password || '');
+    const cloudName = parsed.hostname || '';
+    if (!apiKey || !apiSecret || !cloudName) return null;
+    return { apiKey, apiSecret, cloudName };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Storage Service Abstraction
@@ -112,9 +127,27 @@ class StorageService {
   /**
    * Safely removes a file from local disk or cloud storage
    */
-  async deleteFile(fileUrlOrPath, folder = '') {
+  async deleteFile(fileUrlOrPath, _folder = '') {
     if (!fileUrlOrPath) return false;
     try {
+      // Cloudinary asset cleanup
+      if (this.provider === 'cloudinary' && fileUrlOrPath.includes('res.cloudinary.com/')) {
+        const creds = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
+        const match = fileUrlOrPath.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
+        if (creds && match && match[1]) {
+          const publicId = match[1];
+          const timestamp = Math.floor(Date.now() / 1000);
+          const signStr = `public_id=${publicId}&timestamp=${timestamp}${creds.apiSecret}`;
+          const signature = crypto.createHash('sha1').update(signStr).digest('hex');
+          const fd = new FormData();
+          fd.append('public_id', publicId);
+          fd.append('api_key', creds.apiKey);
+          fd.append('timestamp', String(timestamp));
+          fd.append('signature', signature);
+          await fetch(`https://api.cloudinary.com/v1_1/${creds.cloudName}/image/destroy`, { method: 'POST', body: fd });
+          return true;
+        }
+      }
       // Local file cleanup
       if (fileUrlOrPath.startsWith('/uploads/') || fileUrlOrPath.includes('/uploads/')) {
         const cleanRel = fileUrlOrPath.replace(/^.*\/uploads\//, '');
@@ -169,6 +202,42 @@ class StorageService {
       provider: this.provider,
       uploadedAt: new Date().toISOString(),
     };
+
+    // If Cloudinary credentials are provided, upload directly via Cloudinary REST API (zero extra deps)
+    if (this.provider === 'cloudinary') {
+      const creds = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
+      if (creds && file.path && fs.existsSync(file.path)) {
+        try {
+          const timestamp = Math.floor(Date.now() / 1000);
+          const cloudFolder = `teammatch/${folder}`;
+          const signStr = `folder=${cloudFolder}&timestamp=${timestamp}${creds.apiSecret}`;
+          const signature = crypto.createHash('sha1').update(signStr).digest('hex');
+
+          const buffer = fs.readFileSync(file.path);
+          const fd = new FormData();
+          fd.append('file', new Blob([buffer], { type: file.mimetype || 'application/octet-stream' }), file.originalname || file.filename);
+          fd.append('api_key', creds.apiKey);
+          fd.append('timestamp', String(timestamp));
+          fd.append('folder', cloudFolder);
+          fd.append('signature', signature);
+
+          const endpoint = `https://api.cloudinary.com/v1_1/${creds.cloudName}/auto/upload`;
+          const resp = await fetch(endpoint, { method: 'POST', body: fd });
+          const json = await resp.json().catch(() => ({}));
+          if (resp.ok && json.secure_url) {
+            metadata.url = json.secure_url;
+            metadata.publicId = json.public_id || '';
+            metadata.provider = 'cloudinary';
+            fs.unlink(file.path, () => {});
+            return metadata;
+          }
+          console.warn(`Cloudinary upload failed (${resp.status}): ${json.error?.message || 'unknown error'}`);
+        } catch (err) {
+          console.warn(`Cloudinary upload error, falling back to local file storage: ${err.message}`);
+        }
+      }
+      metadata.provider = 'local';
+    }
 
     // If S3 credentials are provided, forward upload to S3 bucket
     if (this.provider === 's3') {
