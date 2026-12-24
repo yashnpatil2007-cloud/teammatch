@@ -93,7 +93,7 @@ export default function LandingCategorySelect() {
       formData.append('access_key', '70d9fbfa-9385-42fa-bf36-e9c50b2da0ec');
       formData.append('name', contactForm.name);
       formData.append('email', contactForm.email);
-      formData.append('subject', `[TeamMatch SaaS] Inquiry from ${contactForm.name}`);
+      formData.append('subject', `[TeamMatch] Inquiry from ${contactForm.name}`);
       formData.append('message', contactForm.message);
       const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: formData });
       const data = await res.json().catch(() => ({}));
@@ -111,11 +111,11 @@ export default function LandingCategorySelect() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col">
-      {/* Top SaaS Navigation */}
+      {/* Top Navigation */}
       <header className="sticky top-0 z-40 bg-[var(--background)]/85 backdrop-blur-xl border-b border-[var(--border)]">
         <div className="max-w-[1220px] mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <BrandLogo size="md" wordmarkClassName="text-[19px]" badge="SaaS" />
+            <BrandLogo size="md" wordmarkClassName="text-[19px]" />
           </Link>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
@@ -412,7 +412,7 @@ export default function LandingCategorySelect() {
       <footer className="border-t border-[var(--border)] bg-[var(--card)] py-6">
         <div className="max-w-[1220px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[var(--text-secondary)]">
           <div>
-            © 2026 <strong className="text-[var(--text-primary)]">TeamMatch AI</strong> — Multi-Tenant SaaS Platform
+            © 2026 <strong className="text-[var(--text-primary)]">TeamMatch AI</strong> — AI Team Formation &amp; Hackathon Platform
           </div>
           <div className="flex items-center gap-5">
             <a href="mailto:aiteammatch@gmail.com" className="hover:text-[var(--text-primary)]">

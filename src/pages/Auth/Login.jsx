@@ -219,7 +219,7 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="text-[12px] opacity-70">Powered by TeamMatch SaaS Platform</div>
+        <div className="text-[12px] opacity-70">Powered by TeamMatch</div>
         <div className="absolute -right-20 -bottom-20 w-[400px] h-[400px] bg-white/10 blur-[60px] rounded-full pointer-events-none" />
       </div>
 
