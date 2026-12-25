@@ -93,6 +93,7 @@ export default function AssessmentCenter() {
   const [reviewResult, setReviewResult] = useState(null);
 
   const timerRef = useRef(null);
+  const submitLatestRef = useRef(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -125,7 +126,7 @@ export default function AssessmentCenter() {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timerRef.current);
-          handleAutoSubmit();
+          submitLatestRef.current?.(true);
           return 0;
         }
         return prev - 1;
@@ -218,12 +219,7 @@ export default function AssessmentCenter() {
     setFlagged((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
-  // Auto-submit on timer expiry
-  const handleAutoSubmit = () => {
-    submitActiveTest(true);
-  };
-
-  // Submit Active Test
+  // Submit Active Test (synced via submitLatestRef for accurate timer auto-submit)
   const submitActiveTest = async (isTimeout = false) => {
     if (!activeTest) return;
     setSubmitting(true);
@@ -266,6 +262,10 @@ export default function AssessmentCenter() {
       setSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    submitLatestRef.current = submitActiveTest;
+  });
 
   const currentQ = activeTest?.questions[currentIdx];
   const answeredCount = Object.keys(userAnswers).length;

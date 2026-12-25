@@ -10,25 +10,26 @@
 }
 
 :root {
-  --background: #FFFFFF;
-  --surface: #F8FAFC;
-  --card: #F8FAFC;
-  --text-primary: #111827;
+  --background: #F5F7FB;
+  --surface: #EEF2F7;
+  --card: #FFFFFF;
+  --text-primary: #0F172A;
   --text-secondary: #475569;
   --border: #E2E8F0;
   --accent: #6C63FF;
-  --accent-strong: #5B5BEF;
+  --accent-strong: #4F46E5;
+  color-scheme: light;
 }
 
 html.dark {
   --background: #0B1120;
   --surface: #0F172A;
-  --card: #111827;
-  --text-primary: #F9FAFB;
-  --text-secondary: #9CA3AF;
-  --border: #1E293B;
-  --accent: #6C63FF;
-  --accent-strong: #5B5BEF;
+  --card: #131C31;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --border: #1F2A44;
+  --accent: #7C73FF;
+  --accent-strong: #6366F1;
   color-scheme: dark;
 }
 
@@ -38,6 +39,7 @@ html.dark {
 
 html {
   scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -46,13 +48,25 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-*, *::before, *::after {
-  transition-property: background-color, color, border-color, fill, stroke;
-  transition-duration: 0.3s;
-  transition-timing-function: ease;
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text-primary);
+}
+
+button:not(:disabled),
+a[href] {
+  cursor: pointer;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -64,35 +78,45 @@ body {
   }
 }
 
-/* Respect motion preferences for transitions already above, but keep transform instant unless needed */
-
 /* Custom scrollbar - theme aware */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: color-mix(in srgb, var(--text-secondary) 28%, transparent);
   border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-secondary) 45%, transparent);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
+/* Hide scrollbars cleanly on horizontal chip strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Theme-aware glass */
 .glass {
-  background: color-mix(in srgb, var(--card) 80%, transparent);
+  background: color-mix(in srgb, var(--card) 82%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
 }
 .glass-dark {
-  background: color-mix(in srgb, var(--card) 72%, transparent);
+  background: color-mix(in srgb, var(--card) 74%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
-/* Semantic helpers (optional, for non-tailwind use) */
+/* Semantic helpers */
 .bg-background { background: var(--background); }
 .bg-surface { background: var(--surface); }
 .bg-card { background: var(--card); }
@@ -101,10 +125,11 @@ body {
 .border-default { border-color: var(--border); }
 
 /* Recharts tooltip theme */
-.recharts-tooltip-wrapper { filter: drop-shadow(0 8px 16px rgba(0,0,0,0.08)); }
+.recharts-tooltip-wrapper { filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.1)); }
 .recharts-default-tooltip {
   background: var(--card) !important;
   border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
   color: var(--text-primary) !important;
 }
 .recharts-cartesian-grid-horizontal line,

@@ -464,6 +464,24 @@ export default function OpenHackathons() {
                 <option value="ending">Sort: Ending Soon</option>
               </select>
 
+              {(query || categoryChip !== 'all' || statusFilter !== 'all' || modeFilter !== 'all' || teamSizeFilter !== 'all' || paymentFilter !== 'all' || sortBy !== 'latest') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setCategoryChip('all');
+                    setStatusFilter('all');
+                    setModeFilter('all');
+                    setTeamSizeFilter('all');
+                    setPaymentFilter('all');
+                    setSortBy('latest');
+                  }}
+                  className="px-3 py-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[12px] font-bold hover:bg-rose-500/15 transition cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

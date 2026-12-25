@@ -157,6 +157,17 @@ export default function Topbar({ onToggleMobileMenu }) {
     }
     setOpenNotifs(false);
     if (notif.link) {
+      const isRestrictedRole = ['organizer', 'admin', 'super_admin', 'entity_admin'].includes(user?.role);
+      if (isRestrictedRole && notif.link.includes('/workspace')) {
+        nav(
+          user?.role === 'organizer'
+            ? '/dashboard/organizer/teams'
+            : user?.role === 'entity_admin'
+            ? '/dashboard/entity-admin/users'
+            : '/dashboard/admin/teams'
+        );
+        return;
+      }
       nav(notif.link);
     }
   };
@@ -164,7 +175,7 @@ export default function Topbar({ onToggleMobileMenu }) {
   const photo = user?.profilePicture || user?.avatar;
 
   return (
-    <div className="h-[64px] sticky top-0 z-30 bg-[var(--background)]/80 backdrop-blur-xl border-b border-[var(--border)] flex items-center gap-3 sm:gap-4 px-4 sm:px-6">
+    <div className="h-[64px] sticky top-0 z-30 bg-[var(--card)]/90 backdrop-blur-xl border-b border-[var(--border)] flex items-center gap-3 sm:gap-4 px-4 sm:px-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
       {onToggleMobileMenu && (
         <button
           onClick={onToggleMobileMenu}

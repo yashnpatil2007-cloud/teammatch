@@ -7,7 +7,6 @@ import BrandLogo from '../../components/ui/BrandLogo';
 import SocialAuthButtons from '../../components/auth/SocialAuthButtons';
 import { ADMIN_PORTAL_URL, IS_ADMIN_PORTAL, isAdminRole } from '../../utils/portal';
 import {
-  UsersRound,
   Eye,
   EyeOff,
   ArrowRight,
@@ -43,11 +42,6 @@ export default function Login() {
   const [slowLoading, setSlowLoading] = useState(false);
   const { login, logout, loading } = useAuth();
   const nav = useNavigate();
-
-  useEffect(() => {
-    setEmail(defaultEmail);
-    setPassword('demo123');
-  }, [defaultEmail]);
 
   useEffect(() => {
     healthApi.check().catch(() => {});

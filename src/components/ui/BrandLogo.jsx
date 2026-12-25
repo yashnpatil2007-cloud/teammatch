@@ -1,4 +1,7 @@
+import { useId } from 'react';
+
 export default function BrandLogo({ size = 'md', showWordmark = true, wordmarkClassName = '', badge = '' }) {
+  const gradId = useId().replace(/:/g, '');
   const sizes = {
     sm: 'w-8 h-8 rounded-lg',
     md: 'w-9 h-9 rounded-xl',
@@ -15,13 +18,13 @@ export default function BrandLogo({ size = 'md', showWordmark = true, wordmarkCl
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="tm-logo-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+          <linearGradient id={gradId} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#6C63FF" />
             <stop offset="55%" stopColor="#4F46E5" />
             <stop offset="100%" stopColor="#2563EB" />
           </linearGradient>
         </defs>
-        <rect width="64" height="64" rx="16" fill="url(#tm-logo-bg)" />
+        <rect width="64" height="64" rx="16" fill={`url(#${gradId})`} />
         <circle cx="22" cy="24" r="6" fill="#FFFFFF" />
         <circle cx="42" cy="24" r="6" fill="#FFFFFF" fillOpacity="0.92" />
         <circle cx="32" cy="41" r="6.5" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="2.2" />

@@ -86,7 +86,7 @@ async function sendOfficialEmailOtp({ email, entity }) {
     } catch (e) {
       console.warn('[OTP SMTP Warning] Falling back to dev preview:', e.message);
     }
-  } else {
+  } else if (process.env.NODE_ENV !== 'production') {
     console.log(`[TeamMatch OTP] ${cleanEmail} (${entity.name}) => ${otpCode}`);
   }
 

@@ -129,9 +129,11 @@ export default function LandingCategorySelect() {
             </button>
             <Link
               to="/hackathons"
-              className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-bold px-3.5 py-2 rounded-full bg-[#6C63FF]/10 text-[#6C63FF] hover:bg-[#6C63FF]/15 transition"
+              className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-bold px-3 sm:px-3.5 py-2 rounded-full bg-[#6C63FF]/10 text-[#6C63FF] hover:bg-[#6C63FF]/15 transition whitespace-nowrap"
             >
-              <Trophy className="w-3.5 h-3.5" /> Open Hackathons
+              <Trophy className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Open Hackathons</span>
+              <span className="sm:hidden">Hackathons</span>
             </Link>
             <button
               type="button"
