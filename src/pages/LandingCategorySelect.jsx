@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -12,8 +12,6 @@ import {
   Brain,
   CheckCircle2,
   Mail,
-  Phone,
-  Send,
   Layers,
   Trophy,
 } from 'lucide-react';
@@ -68,11 +66,6 @@ const CATEGORIES = [
 export default function LandingCategorySelect() {
   const navigate = useNavigate();
   const { isDark, toggle } = useTheme();
-  const [contactOpen, setContactOpen] = useState(false);
-  const [sendingEmail, setSendingEmail] = useState(false);
-  const [formSent, setFormSent] = useState(false);
-  const [sendErr, setSendErr] = useState('');
-  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
 
   useEffect(() => {
     healthApi.check().catch(() => {});
@@ -82,32 +75,6 @@ export default function LandingCategorySelect() {
         'Connect. Collaborate. Build Better Teams. Choose Organization, Institute, Company, or explore live Open Hackathons powered by TeamMatch AI.',
     });
   }, []);
-
-  const handleContactSubmit = async (e) => {
-    e.preventDefault();
-    if (!contactForm.name || !contactForm.email || !contactForm.message) return;
-    setSendingEmail(true);
-    setSendErr('');
-    try {
-      const formData = new FormData();
-      formData.append('access_key', '70d9fbfa-9385-42fa-bf36-e9c50b2da0ec');
-      formData.append('name', contactForm.name);
-      formData.append('email', contactForm.email);
-      formData.append('subject', `[TeamMatch] Inquiry from ${contactForm.name}`);
-      formData.append('message', contactForm.message);
-      const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: formData });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        setFormSent(true);
-      } else {
-        setSendErr(data.message || 'Could not dispatch message automatically.');
-      }
-    } catch {
-      setSendErr('Network error while sending message.');
-    } finally {
-      setSendingEmail(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col">
@@ -135,13 +102,12 @@ export default function LandingCategorySelect() {
               <span className="hidden sm:inline">Open Hackathons</span>
               <span className="sm:hidden">Hackathons</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setContactOpen((v) => !v)}
-              className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-semibold px-3.5 py-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition cursor-pointer"
+            <Link
+              to="/contact"
+              className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-semibold px-3.5 py-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition"
             >
               <Mail className="w-3.5 h-3.5" /> Contact
-            </button>
+            </Link>
             <Link
               to="/login"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--text-primary)] text-[var(--background)] hover:opacity-90 text-[12.5px] font-bold transition"
@@ -330,83 +296,6 @@ export default function LandingCategorySelect() {
             </div>
           </div>
 
-          {/* Collapsible Contact & Support Drawer */}
-          {contactOpen && (
-            <div className="mt-10 p-6 sm:p-8 rounded-[24px] bg-[var(--card)] border border-[var(--border)] shadow-lg grid md:grid-cols-2 gap-6 items-start">
-              <div className="space-y-3">
-                <div className="text-[11px] font-bold uppercase tracking-widest text-[#6C63FF]">
-                  TeamMatch Support Desk
-                </div>
-                <h3 className="text-[22px] font-extrabold">Need help onboarding your Institution or Company?</h3>
-                <p className="text-[13px] text-[var(--text-secondary)]">
-                  Reach out directly to our platform team or send a quick message using the form.
-                </p>
-                <div className="pt-2 space-y-2 text-[13px]">
-                  <a href="mailto:aiteammatch@gmail.com" className="flex items-center gap-2 font-semibold text-[#6C63FF] hover:underline">
-                    <Mail className="w-4 h-4" /> aiteammatch@gmail.com
-                  </a>
-                  <a href="https://wa.me/919175315237" target="_blank" rel="noreferrer" className="flex items-center gap-2 font-semibold text-emerald-600 hover:underline">
-                    <Phone className="w-4 h-4" /> +91 91753 15237 (WhatsApp &amp; Helpline)
-                  </a>
-                </div>
-              </div>
-
-              <div>
-                {formSent ? (
-                  <div className="p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-2">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                    <div className="font-bold text-[15px]">Message Sent to aiteammatch@gmail.com!</div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormSent(false);
-                        setContactForm({ name: '', email: '', message: '' });
-                      }}
-                      className="text-[12px] font-semibold underline cursor-pointer"
-                    >
-                      Send another message
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleContactSubmit} className="space-y-3">
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <input
-                        required
-                        placeholder="Your Name"
-                        value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        className="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none"
-                      />
-                      <input
-                        required
-                        type="email"
-                        placeholder="Your Email"
-                        value={contactForm.email}
-                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                        className="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none"
-                      />
-                    </div>
-                    <textarea
-                      required
-                      rows={3}
-                      placeholder="How can we help you?"
-                      value={contactForm.message}
-                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[13px] outline-none resize-none"
-                    />
-                    {sendErr && <div className="text-[12px] text-red-600">{sendErr}</div>}
-                    <button
-                      type="submit"
-                      disabled={sendingEmail}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#6C63FF] to-[#4F46E5] text-white font-bold text-[13px] flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" /> {sendingEmail ? 'Sending...' : 'Send to aiteammatch@gmail.com'}
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </main>
 
@@ -417,6 +306,9 @@ export default function LandingCategorySelect() {
             © 2026 <strong className="text-[var(--text-primary)]">TeamMatch AI</strong> — AI Team Formation &amp; Hackathon Platform
           </div>
           <div className="flex items-center gap-5">
+            <Link to="/contact" className="hover:text-[var(--text-primary)] font-semibold">
+              Contact Us
+            </Link>
             <a href="mailto:aiteammatch@gmail.com" className="hover:text-[var(--text-primary)]">
               aiteammatch@gmail.com
             </a>
